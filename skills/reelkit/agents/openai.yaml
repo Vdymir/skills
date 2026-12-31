@@ -1,0 +1,4 @@
+interface:
+  display_name: "ReelKit"
+  short_description: "Plan and render vertical app demos and game trailers"
+  default_prompt: "Use $reelkit to turn my product footage into a short vertical launch video."
