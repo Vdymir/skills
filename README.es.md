@@ -1,16 +1,20 @@
-# ReelKit
+# Skills
+
+Colección de skills para Codex, Claude Code y Cursor. Cada skill tiene su propia carpeta dentro de [skills/](skills/).
+
+## [ReelKit](skills/reelkit/)
 
 Crea videos verticales de apps y juegos a partir de tus propias grabaciones. Puedes trabajar con un agente o usar la herramienta desde la terminal.
 
 ![Storyboard del ejemplo](examples/orbit.jpg)
 
-## Prueba el ejemplo
+### Prueba el ejemplo
 
 Necesitas Git, Python 3.10 o superior, [uv](https://docs.astral.sh/uv/) y [FFmpeg](https://ffmpeg.org/download.html) con ffprobe, libx264 y AAC. La primera ejecución descarga las dependencias de Python.
 
 ```sh
-git clone https://github.com/Vdymir/reelkit.git
-cd reelkit
+git clone https://github.com/Vdymir/skills.git
+cd skills
 uv run reelkit doctor
 uv run reelkit demo videos/orbit
 uv run reelkit render videos/orbit --full
@@ -18,7 +22,7 @@ uv run reelkit render videos/orbit --full
 
 Abre **videos/orbit/renders/final.mp4**. El ejemplo dura seis segundos y es silencioso. En la misma carpeta encontrarás la portada, el storyboard y los subtítulos. Modifica reel.json y repite el último comando para probar otro montaje.
 
-## Instala la skill
+### Instala la skill
 
 ```sh
 uv run python install.py codex
@@ -28,7 +32,7 @@ Para Claude Code o Cursor, sustituye codex por claude o cursor. La instalación 
 
 > Usa $reelkit para crear un tráiler de 15 segundos con mis clips de carreras. Abre con la curva más difícil, muestra el adelantamiento y cierra con el tiempo de vuelta. Enséñame primero el storyboard.
 
-## Crea tu video
+### Crea tu video
 
 ```sh
 uv run reelkit init videos/carrera --preset gameplay

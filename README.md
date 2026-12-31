@@ -1,4 +1,8 @@
-# ReelKit
+# Skills
+
+A collection of agent skills for Codex, Claude Code and Cursor. Each skill lives in its own folder under [skills/](skills/).
+
+## [ReelKit](skills/reelkit/)
 
 **Turn product footage into a vertical video with an AI coding agent or a local CLI.**
 
@@ -8,13 +12,13 @@ ReelKit pairs a reusable agent skill with a Python and FFmpeg renderer. Plan a h
 
 ![Three storyboard frames from the Orbit demo](examples/orbit.jpg)
 
-## Try it
+### Try it
 
 Install Git, Python 3.10+, [uv](https://docs.astral.sh/uv/) and [FFmpeg](https://ffmpeg.org/download.html) with ffprobe, libx264 and AAC. The first run downloads Python dependencies. The demo needs no API keys, voice service or source footage.
 
 ```sh
-git clone https://github.com/Vdymir/reelkit.git
-cd reelkit
+git clone https://github.com/Vdymir/skills.git
+cd skills
 uv run reelkit doctor
 uv run reelkit demo videos/orbit
 uv run reelkit render videos/orbit --full
@@ -22,7 +26,7 @@ uv run reelkit render videos/orbit --full
 
 Open **videos/orbit/renders/final.mp4**. The same folder contains a JPEG cover, storyboard and SRT subtitles. The demo is silent. Edit videos/orbit/reel.json and rerun render to change the cut. Use a fresh directory for each demo or init.
 
-## Install the agent skill
+### Install the agent skill
 
 Choose one target. The installer copies the standalone skill and refuses to overwrite an existing installation.
 
@@ -39,7 +43,7 @@ The targets are ~/.codex/skills, ~/.claude/skills and ~/.cursor/skills. The Code
 
 The skill guides the agent through planning, capture and review. Actual capture depends on your agent's browser, device or game tools. The CLI works independently with local files.
 
-## Make your own cut
+### Make your own cut
 
 ```sh
 uv run reelkit init videos/launch --preset launch
@@ -53,7 +57,7 @@ Choose **launch**, **gameplay**, **cinematic** or **tutorial** for a three-beat 
 
 See the [media guide](skills/reelkit/references/workflow.md) for a complete JSON example, Spanish voice commands and export settings. Prefer pip? Run `python -m pip install .` inside a virtual environment and use `reelkit` directly.
 
-## Contribute
+### Contribute
 
 Run `uv run python -m unittest discover -s tests -v` before submitting changes. Include a small reproducible case for renderer bugs. Use synthetic or redistributable media and keep private recordings, keys and account data out of issues and commits.
 
