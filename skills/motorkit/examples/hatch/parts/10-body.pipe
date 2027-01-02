@@ -1,0 +1,31 @@
+# The painted skin: one solid with everything cut out of it.
+_solid = hull() + cabin()
+_inside = hull(0.014) + cabin(0.014)
+_glass_cut = windows(0)
+
+# Gaps between panels: 5 mm wide, down to the inner skin.
+_bumpers = pair(box(0.6, 0.005, 2, at=(BUMPER_F[1]+0.3,BUMPER_F[0],1)) + box(0.6, 0.005, BUMPER_R[1], at=(BUMPER_R[2]+0.3,BUMPER_R[0],BUMPER_R[1]/2)) + box(0.6, TAIL-BUMPER_R[0], 0.005, at=(BUMPER_R[2]+0.3,(TAIL+BUMPER_R[0])/2,BUMPER_R[1])))
+_gaps = pair(from_side(line(DOOR, 0.005), 0.4, 1.1)) + from_above(line(HOOD, 0.005), 0.45, 1.2) + behind(line(TRUNK, 0.005), 0.45) + from_side(line(circle2d(0.062, at=FLAP, segs=ROUND), 0.004), 0.5, 1.1) + _bumpers
+
+_openings = pair(ahead(HEAD_LAMP, 0.36) - hull(0.085)) + ahead(MOUTH, 0.15) + ahead(GRILLE, 0.09) + pair(ahead(INDICATOR, 0.36) - hull(0.030)) + (behind(TAIL_LAMP, 0.23) - hull(0.05)) + (behind(DIFFUSER, 0.17) - hull(0.03))
+_handle = from_side(slot2d(0.20, 0.046, at=HANDLE), 0.5, 1.1) - hull(0.022)
+_plate = box(0.40, 0.3, 0.135, at=(0,TAIL+0.15,PLATE_R))
+
+# One solid in two colors, with a millimeter between both.
+_car = _solid - wells() - room() - _glass_cut - (_gaps - _inside) - _openings - pair(_handle) - _plate
+body = paint(_car - from_side(ROOF_ZONE, -1, 1))
+roof = paint(_car * from_side(ROOF_ZONE | offset2d(-0.001), -1, 1), BLACK, "roof_paint")
+# The glass goes 1 cm under its frame, so that no light gets in between.
+glass = window((cabin(0.004) - cabin(0.009)) * windows(0.010))
+# The seals are as deep as the frame, so that no paint shows behind the glass.
+seals = plastic((cabin(-0.001) - cabin(0.033)) * (windows(0.004) - windows(-0.012)) + (cabin(-0.001) - cabin(0.012)) * pair(from_side(POST, 0.4, 1.1)) * windows(0))
+gap_floor = plastic(((hull(0.0135) + cabin(0.0135)) - _inside) * (_gaps | offset(0.004)) - _glass_cut - wells(0.002))
+
+# A mirror is a few rings that grow toward its glass, and an arm to the door.
+def oval(y, w, h) = [(w*(1 if cos(a) > 0 else -1)*abs(cos(a))**0.7, y, h*(1 if sin(a) > 0 else -1)*abs(sin(a))**0.7) for a in linspace(0, 1.875*pi, 16)]
+def at_mirror(p) = pair(p | move(MIRROR[0],MIRROR[1],MIRROR[2]))
+mirrors = paint(at_mirror(loft([oval(-0.064,0.020,0.012), oval(-0.058,0.045,0.028), oval(-0.035,0.066,0.043), oval(0,0.078,0.051), oval(0.035,0.082,0.054), oval(0.070,0.082,0.054)]) | subsurf(1) | cut(box(0.3, 0.1, 0.3, at=(0,0.085,0)))))
+mirror_glass = chrome(at_mirror(loft([oval(0.030,0.075,0.047), oval(0.037,0.075,0.047)])))
+mirror_arms = gloss(at_mirror(loft([[(x,a,z),(x,b,z),(x,b,z+h),(x,a,z+h)] for x,a,b,z,h in [(-0.188,-0.055,0.045,-0.133,0.028),(-0.143,-0.050,0.035,-0.097,0.020),(-0.088,-0.045,0.025,-0.060,0.020),(-0.048,-0.035,0.025,-0.045,0.020)]]) | subsurf(1, crease=60)))
+# It carries the roof on over the rear window, a few millimeters higher. Only its rear edge bends forward at both ends, by c.
+spoiler = paint(loft([[(x, ROOF_END[0]+y-0.085*c*(x/0.53)**4, ROOF_END[1]+z-0.030*(x/0.535)**2) for y,z,c in [(-0.073,-0.002,0),(-0.063,0.024,0),(0.040,0.021,0.3),(0.182,0.010,1),(0.190,-0.003,1),(0.080,-0.056,0.5),(-0.060,-0.037,0)]] for x in linspace(-0.53,0.53,15)]) | subsurf(1, crease=50), BLACK, "roof_paint")

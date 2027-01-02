@@ -1,0 +1,63 @@
+# What rolls. Each wheel is modelled at the origin with its axle along Z and its left side up, and then it goes to its place.
+def _to_front(p) = p | rot(0,90,0) | move(0,FRONT,FRONT_R)
+def _to_rear(p) = p | rot(0,90,0) | move(0,REAR,REAR_R)
+def _on(r, a, z) = (r*cos(radians(a)), r*sin(radians(a)), z)
+# A closed section (r,z) from its left half.
+def _twin(half) = half + [(half[len(half)-1-i][0], -half[len(half)-1-i][1]) for i in range(len(half))] + [half[0]]
+def _heads(r, q, z, n) = polygon(6, r, r, at=[_on(q,360*i/n,z) for i in range(n)])
+
+# A circle of points for the levels: every second one lies a little further in, so all rings lose the same ones and stay regular.
+def _round(r, n) = [polar(r*(1-(i%2)*2.4/n**2), 360*i/n) for i in range(n)]
+
+# A tire from half of its width, its radius and the one of its rim: c is the radius where it is widest, h what is over that,
+# b half of its bead and f how tall its walls are.
+# It is one closed skin from bead to bead, because two shells part when the levels are made, and the bead lies 10 mm inside of the rim.
+# A groove sweeps back, and on the left it comes half a step later. The walls keep the slant of the edge of the tread, in even steps.
+_ACROSS = [(-73,0.4),(-64,1),(-50,1),(-36,1),(-22,1),(-9,0),(9,0),(22,1),(36,1),(50,1),(64,1),(73,0.4)]
+_WALL = [(0.0145,0.30),(0.0040,0.04),(-0.0040,0.06),(-0.0105,-0.02),(-0.0170,0.12),(-0.0395,1.20)]
+def _sweep(a, step) = step*(1.25*(max(abs(a)-9,0)/64)**0.75 + (0.5 if a > 0 else 0))
+def _knot(w, c, h, a, deep, t) = _on(c+(h-deep)*cos(radians(a)), t, (w-deep)*sin(radians(a)))
+_INSET = [1,0.9988,0.9981,0.9988]
+def _side(w, c, b, f, t, m, s) = [_on((c+e*f)*_INSET[m%4], t, s*(w-0.0008-k*(w-b))) for e,k in _WALL]
+def _slice(w, c, h, b, f, g, t, even, m, step) = [_knot(w,c,h,a,0.004*d*g,t+_sweep(a,step)) for a,d in _ACROSS] + _side(w,c,b,f,even+_sweep(73,step),m,1) + [q[5-i] for q in [_side(w,c,b,f,even+_sweep(-73,step),m,-1)] for i in range(6)]
+def _mold(w, r, c, b, f, n) = rubber(loft([_slice(w,c,r-c,b,f,g,360*(k+o)/n,360*(k+j/3)/n,3*k+j,360/n) for k in range(n) for g,o,j in [(0,-0.10,0),(1,0,1),(0,0.10,2)]], closed=true))
+def _tire(w, r, rim) = _mold(w, r, rim+0.39*(r-rim), 0.74*w, (0.39*(r-rim)+0.0015)/0.0395, 48)
+tire_f = _to_front(_tire(FRONT_W/2, FRONT_R, FRONT_RIM))
+tire_r = _to_rear(_tire(REAR_W/2, REAR_R, REAR_RIM))
+
+# A rim around a bead: two round lips, a channel beside each one and the deep middle where the spokes end. The edge of a lip
+# lies 5 mm inside of the tire, and its 80 sides become 40 in the levels.
+_LIP = [(0.0135,0.0006),(0.0026,0.0078),(-0.0024,0.0066),(-0.0092,0.0000),(-0.0128,-0.0070),(-0.0140,-0.0175),(-0.0238,-0.0280)]
+def _rim(r, b) = alloy(loft([[_on((r+e)*(1-(i%2)*0.0015), 4.5*i, z) for e,z in [(e,b+k) for e,k in _LIP] + [(q[0],-(b+q[1])) for j in range(7) for q in [_LIP[6-j]]]] for i in range(80)], closed=true))
+rim_f = _to_front(_rim(FRONT_RIM, 0.37*FRONT_W))
+rim_r = _to_rear(_rim(REAR_RIM, 0.37*REAR_W))
+
+# 36 spokes, 18 from each flange (radius q, place z), by turns ahead and back, so that they cross. They end in nipples at r.
+def _spoke(a, b) = join(tube([a,b], r=0.0021, segs=6), tube([lerp(a,b,0.895),b], r=0.0046, segs=6))
+def _lace(q, z, r, turn) = join([_spoke(_on(q,10*k+g*turn,s*(z+g*0.0042)), _on(r,10*k,s*(0.0078+g*0.0024))) for k in range(36) for s in [1-2*(k%2)] for g in [1-2*((k//2)%2)]])
+def _valve(r, list) = tube([(r-d,0,0) for s,d in list], r=[s for s,d in list], segs=8) | rot(0,0,5)
+def _stem(r) = _valve(r, [(0.0072,-0.0080),(0.0072,0.0040),(0.0040,0.0055),(0.0040,0.0300)])
+def _stem_cap(r) = rubber(tube([(r-0.0150,0,0),(r-0.0310,0,0),(r-0.0345,0,0)], r=[0.0064,0.0064,0.0046], segs=6) | rot(0,0,5))
+valve_f = _to_front(_stem_cap(FRONT_RIM-0.0245))
+valve_r = _to_rear(_stem_cap(REAR_RIM-0.0245))
+spokes_f = _to_front(soft(metal(join(_lace(0.0500,0.0310,FRONT_RIM-0.0195,47), _stem(FRONT_RIM-0.0245)))))
+spokes_r = _to_rear(soft(metal(join(_lace(0.0600,0.0360,REAR_RIM-0.0195,47), _stem(REAR_RIM-0.0245)))))
+
+# Hubs: a waist between two flanges. The front one carries the disc on the left, and the rear one the sprocket there and the disc on the right.
+_WAIST = [(0.0560,-0.0365),(0.0560,-0.0265),(0.0530,-0.0240),(0.0380,-0.0205),(0.0300,-0.0120),(0.0275,0.0),(0.0300,0.0120),(0.0380,0.0205),(0.0530,0.0240),(0.0560,0.0265),(0.0560,0.0365)]
+hub_f = _to_front(alloy(revolve([(0,-0.073),(0.017,-0.073),(0.019,-0.071),(0.019,-0.060),(0.027,-0.058),(0.031,-0.054),(0.034,-0.042),(0.053,-0.0390)] + _WAIST + [(0.053,0.0390),(0.036,0.042),(0.036,0.049),(0.047,0.052),(0.048,0.054),(0.048,0.0625),(0.021,0.0625),(0.019,0.073),(0,0.073)], segs=32)))
+hub_r = _to_rear(alloy(revolve([(0,-0.104),(0.017,-0.104),(0.019,-0.102),(0.019,-0.0905),(0.045,-0.0905),(0.046,-0.0885),(0.046,-0.078),(0.036,-0.074),(0.036,-0.048),(0.062,-0.0450)] + [(r+0.010,z*1.12) for r,z in _WAIST] + [(0.068,0.046),(0.068,0.082),(0.064,0.0905),(0.044,0.0915),(0.043,0.098),(0.019,0.099),(0.019,0.104),(0,0.104)], segs=32)))
+
+# A drilled disc from the radius q to r, and the star that carries it with n arms.
+def _disc(r, q, z, n) = metal(extrude2d(_round(r,72), z-0.0026, z+0.0026, holes=[_round(q,64)] + [circle2d(0.0034, at=polar(r-0.0085-0.0115*j,360*i/n+7.5*j), segs=6) for i in range(n) for j in range(3)]))
+def _star(n, q, r, lean) = [p for k in range(n) for a in [360*k/n] for p in [polar(q,a-0.24*360/n), polar(r-0.005,a+lean-4.6), polar(r,a+lean-2.8), polar(r,a+lean+2.8), polar(r-0.005,a+lean+4.6), polar(q,a+0.24*360/n), polar(q-0.004,a+0.5*360/n)]]
+disc_f = _to_front(_disc(0.160, 0.1155, 0.066, 14))
+carrier_f = _to_front(dark_metal(extrude2d(_star(8,0.060,0.1245,12), 0.0590, 0.0662, holes=[circle2d(0.024,segs=24)]) | bevel(all,0.0008)))
+bolts_f = _to_front(chrome(join(_heads(0.0062,0.039,0.0680,6), cyl(0.0068,0.0095,segs=12,at=[_on(0.1185,45*i+12,0.0662) for i in range(8)]))))
+disc_r = _to_rear(_disc(0.125, 0.086, -0.088, 12))
+carrier_r = _to_rear(dark_metal(extrude2d(_star(6,0.052,0.0945,12), -0.0945, -0.0876, holes=[circle2d(0.024,segs=16)])))
+
+# The large sprocket, 42 teeth for the 16 mm of a link: one plate with its holes, and a ring under the bolts.
+_teeth = [polar(r,(k+o)*360/42) for k in range(42) for r,o in [(0.1003,-0.33),(0.1092,-0.095),(0.1092,0.095),(0.1003,0.33)]]
+sprocket_r = _to_rear(metal(join(extrude2d(_teeth, CHAIN_X-0.0032, CHAIN_X+0.0032, holes=[circle2d(0.050,segs=24)] + [circle2d(0.0095,at=polar(0.0820,30*i),segs=10) for i in range(12)]), pipe(0.0660,0.042,0.0132,segs=28,at=(0,0,CHAIN_X)))))
+bolts_r = _to_rear(chrome(join(_heads(0.0066,0.0560,CHAIN_X+0.0060,6), cyl(0.0060,0.0095,segs=10,at=[_on(0.0895,60*i+12,-0.0908) for i in range(6)]), _heads(0.0054,0.034,-0.0960,6))))

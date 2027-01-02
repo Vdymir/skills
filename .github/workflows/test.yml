@@ -17,3 +17,23 @@ jobs:
       - run: python -m pip install .
       - run: reelkit doctor
       - run: python -m unittest discover -s tests -v
+  motorkit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: skills/motorkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - run: bun install --frozen-lockfile
+      - run: bun run check
+      - run: bun test
+      # Each one has to end with "All fine".
+      - run: bun run build examples/coupe --out build/coupe && bun run measure examples/coupe --built build/coupe
+      - run: bun run build examples/hatch --out build/hatch && bun run measure examples/hatch --built build/hatch
+      - run: bun run build examples/bike --out build/bike && bun run measure examples/bike --built build/bike
+      # The runner has Chrome, which draws without a graphics card.
+      - run: bun run studio examples/coupe --built build/coupe --level low --views front34 --size 440x276 --tag ci
+      - run: test -s studio/ci/sheet.jpg

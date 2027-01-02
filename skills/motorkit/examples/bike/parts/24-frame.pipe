@@ -1,0 +1,73 @@
+# The frame: a double cradle of round tubes, with what hangs from it: plates, pegs, pedals, stand, horn and air box.
+def _e_rod(a, b, r, s=12) = tube([a,b], r=r, segs=s)
+def _e_across(w, y, z, r, s=14) = cyl(r, 2*w, axis=x, segs=s, at=(0,y,z))
+_head = lean(revolve([(0,0.526),(0.0335,0.526),(0.0345,0.528),(0.0345,0.540),(0.0300,0.542),(0.0300,0.653),(0.0345,0.655),(0.0345,0.667),(0.0335,0.669),(0,0.669)], segs=26) | move(0,OFFSET,0))
+_main = join(tube(spline(BACKBONE,3), r=BACKBONE_R, segs=14), pair(tube(spline(CRADLE,3), r=CRADLE_R, segs=12)), tube(spline([(-0.012,0.060,0.768)] + [(-RAIL[i][0],RAIL[i][1],RAIL[i][2]) for i in range(len(RAIL))] + [RAIL[len(RAIL)-2-i] for i in range(len(RAIL)-1)] + [(0.012,0.060,0.768)],3), r=RAIL_R, segs=12), pair(tube(spline(STAY,4), r=STAY_R, segs=12)))
+_cross = join(tube(spline([(-0.100,0.190,0.700),(0,0.166,0.707),(0.100,0.190,0.700)],6), r=0.0135, segs=12), _e_across(0.108,STAY[2][1]-0.010,STAY[2][2],0.0110), _e_across(0.074,0.196,0.2200,0.0120), _e_across(0.066,0.229,0.452,0.0120), _e_across(0.040,-0.338,0.576,0.0100))
+_web = from_side([(-0.4260,0.8162),(-0.4220,0.8178),(-0.3800,0.7208),(-0.3840,0.7192)], -0.022, 0.022)
+_bearings = pair(pipe(0.028,0.0215,0.034,axis=x,segs=22,at=(0.062,PIVOT[1],PIVOT[2])))
+_shock_lugs = pair(cyl(0.0150,SHOCK_TOP[0]-0.112,axis=x,segs=20,at=(SHOCK_TOP[0]/2+0.0435,SHOCK_TOP[1],SHOCK_TOP[2])) + slab([(SHOCK_TOP[1]+y,SHOCK_TOP[2]+z) for y,z in [(-0.040,0.016),(-0.015,-0.010),(0.015,-0.010),(0.040,0.016)]],0.104,0.116,0.001))
+# Engine mounts: in front, below, behind, and from the backbone to the head.
+_fronts = pair(slab([(-0.276,0.402),(-0.196,0.394),(-0.186,0.322),(-0.256,0.306)] | fillet2d(0.008,segs=3) | cut2d(circle2d(0.0095,at=(-0.236,0.354),segs=14)), 0.066, 0.071, 0.0008))
+_lows = pair(join([slab([(y-0.024,0.160),(y+0.024,0.160),(y+0.015,0.206),(y-0.015,0.206)] | fillet2d(0.004,segs=2), 0.082, 0.1035, 0.001) for y in (-0.118,0.078)]))
+_backs = pair(slab([(0.158,0.430),(0.228,0.447),(0.243,0.402),(0.253,0.350),(0.241,0.290),(0.224,0.226),(0.148,0.204)] | fillet2d(0.010,segs=3) | cut2d(circle2d(0.0250,at=(PIVOT[1],PIVOT[2]),segs=22)), 0.0590, 0.0650, 0.0008))
+_steady = pair(slab([(0.082,0.734),(0.128,0.733),(0.030,0.676),(-0.030,0.648),(-0.050,0.655),(-0.046,0.680)] | fillet2d(0.005,segs=2), 0.011, 0.015, 0.0006))
+frame_tubes = gloss(join(_head, _main, _cross, _web, _bearings, _shock_lugs))
+frame_mounts = gloss(join(_fronts, _lows, _backs, _steady))
+
+# The plates of the pegs: a triangle from the peg back to the folding peg and the muffler. Two straps of the frame hold each one.
+# All of it was drawn with the pegs at 0.155, and _W is how much further out they are.
+_W = PEG[0]-0.155
+def _e_out(p, s=1) = p | move(s*_W,0,0)
+_hub = (PIVOT[1],PIVOT[2])
+_FOLD = (0.410,0.396)
+_HANG = (0.424,0.302)
+_PLATE = around([(PEG[1],PEG[2],0.0155),(_HANG[0],_HANG[1],0.0130),(_FOLD[0],_FOLD[1],0.0145)]) | union2d(circle2d(0.0265,at=_hub,segs=26)) | fillet2d(0.012,segs=3)
+_windows = ([(0.292,0.3135),(0.292,0.3655),(0.338,0.3785),(0.322,0.3110)] | fillet2d(0.006,segs=3)) | union2d([(0.337,0.3100),(0.353,0.3825),(0.388,0.3915),(0.3985,0.3755),(0.4160,0.3520),(0.4170,0.3340),(0.402,0.3065)] | fillet2d(0.006,segs=3)) | union2d(circle2d(0.0075,at=(0.191,0.336),segs=14))
+frame_plates = alloy(pair(_e_out(slab(_PLATE | cut2d(_windows), 0.1460, 0.1520, 0.0014) + cyl(0.0190,0.008,axis=x,segs=24,at=(0.1490,PIVOT[1],PIVOT[2])))))
+_UP = (0.250,0.427)
+_DOWN = (0.2235,0.262)
+_TOP_BOLT = (0.268,0.3560)
+_LOW_BOLT = (0.264,0.3130)
+_straps = slab(around([(_UP[0],_UP[1],0.0115),(_TOP_BOLT[0],_TOP_BOLT[1],0.0105)]),0.1415,0.1470,0.0010) + slab(around([(_DOWN[0],_DOWN[1],0.0115),(_LOW_BOLT[0],_LOW_BOLT[1],0.0105)]),0.1415,0.1470,0.0010)
+_posts3 = join(_e_out(_straps), _e_rod((0.062,_UP[0],_UP[1]),(_W+0.1450,_UP[0],_UP[1]),0.0095), _e_rod((0.062,_DOWN[0],_DOWN[1]),(_W+0.1450,_DOWN[0],_DOWN[1]),0.0095), _e_rod((0.040,PIVOT[1],PIVOT[2]),(_W+0.1500,PIVOT[1],PIVOT[2]),0.0085))
+frame_posts = gloss(pair(_posts3))
+frame_shock_bolts = metal(pair(_e_rod((0.105,SHOCK_TOP[1],SHOCK_TOP[2]),(SHOCK_TOP[0]+0.021,SHOCK_TOP[1],SHOCK_TOP[2]),0.0080,14)))
+_outer = [_e_out(join(bolts(0.0075,0.147,[_UP,_DOWN]), bolts(0.0068,0.152,[_TOP_BOLT,_LOW_BOLT]), bolts(0.0118,0.153,[_hub]), bolts(0.0068,0.158,[_HANG]))), bolts(0.0115,SHOCK_TOP[0]+0.013,[(SHOCK_TOP[1],SHOCK_TOP[2])]), bolts(0.0068,0.071,[(-0.206,0.376),(-0.212,0.334)]), bolts(0.0064,0.1035,[(-0.118,0.188),(0.078,0.188)]), bolts(0.0062,0.0650,[(0.186,0.412),(0.176,0.236)])]
+frame_bolts = chrome(pair(join(_outer)))
+
+# Pegs: a hinge in alloy and ribbed rubber. The ones of the passenger are folded back.
+_RIBS = [(0,0.0),(0.0095,0.0)] + [q for i in range(7) for q in [(0.0100,0.003+0.0122*i),(0.0126,0.0055+0.0122*i),(0.0126,0.0115+0.0122*i)]] + [(0.0100,0.0885),(0.0135,0.090),(0.0135,0.095),(0.0115,0.097),(0,0.097)]
+_peg_at = (PEG[0]+0.017,PEG[1],PEG[2])
+frame_pegs = rubber(join(pair(aim(revolve(_RIBS, segs=12), _peg_at, (PEG[0]+0.145,PEG[1]+0.006,PEG[2]+0.005))), pair(_e_out(aim(revolve(_RIBS, segs=8) | scale(0.86,0.86,0.92), (0.1640,0.420,0.399), (0.1660,0.520,0.420))))))
+frame_hinges = alloy(pair(_e_out(join(cyl(0.0125,0.014,axis=x,segs=18,at=(0.157,PEG[1],PEG[2])) + (box(0.018,0.020,0.016,at=(0.167,PEG[1],PEG[2])) | bevel(all,0.002)), box(0.018,0.022,0.020,at=(0.1595,0.409,0.396)) | bevel(all,0.003)))))
+
+# Left: the lever of the gears, its rod and its rubber tip. Right: the pedal of the brake and its cylinder.
+def _e_forged(pts, w=0.0075, h=0.0135) = sweep(rect2d(w,h,r=0.003,segs=2), spline(pts,5))
+_gear = _e_forged([(0.1590,0.160,0.326),(0.1620,0.110,0.302),(0.1640,0.050,0.287),(0.1640,0.006,0.296),(0.1640,-0.018,0.308)])
+_link = join(_e_rod((_W+0.1570,0.155,0.325),(_W+0.1570,0.148,0.276),0.0045,8), _e_rod((_W+0.1560,0.150,0.277),(0.1440,0.058,0.229),0.0034,8), _e_rod((0.1420,0.058,0.260),(0.1420,0.058,0.226),0.0048,8), cyl(0.0095,0.012,axis=x,segs=12,at=(0.142,0.058,0.258)), cyl(0.0065,0.012,axis=x,segs=8,at=[(_W+0.1560,0.149,0.277),(0.1430,0.058,0.229)]), _e_rod((_W+0.158,-0.014,0.306),(_W+0.200,-0.014,0.306),0.0045,8))
+_pedal = _e_forged([(-0.1590,0.192,0.292),(-0.1590,0.155,0.324),(-0.1620,0.105,0.290),(-0.1650,0.050,0.262),(-0.1680,0.000,0.262),(-0.1740,-0.024,0.276)], 0.0080, 0.0145)
+_pad = box(0.046,0.030,0.006,at=(0,0,0)) | bevel(vertical,0.008,segs=3) | rot(-12,0,0) | move(-0.184,-0.030,0.2830)
+frame_levers = chrome(join(_e_out(_gear), _link, _e_out(join(_pedal, _pad, _e_rod((-0.1590,0.190,0.294),(-0.1585,0.2035,0.380),0.0038,8)),-1)))
+frame_tips = rubber(join(_e_out(lathe([(0,0.162),(0.0085,0.162),(0.0095,0.164),(0.0095,0.172),(0.0080,0.174),(0.0095,0.176),(0.0095,0.184),(0.0080,0.186),(0.0095,0.188),(0.0095,0.198),(0.0080,0.201),(0,0.201)],-0.014,0.306,14)), box(0.042,0.026,0.008,at=(0,0,0)) | bevel(all,0.0025) | rot(-12,0,0) | move(-_W-0.184,-0.0310,0.2880), tube(spline([(-_W-0.1585,0.2195,0.448),(-_W-0.1560,0.2350,0.474),(-_W-0.1320,0.2660,0.466),(-0.1120,0.2760,0.428),(-0.1050,0.2620,0.392),(-0.105,0.255,0.380)],4), r=0.0045, segs=8)))
+_cylinder = revolve([(0,0.0),(0.0080,0.0),(0.0095,0.003),(0.0095,0.012),(0.0115,0.014),(0.0115,0.058),(0.0100,0.060),(0.0100,0.070),(0.0070,0.073),(0,0.073)], segs=18)
+frame_cylinder = dark_metal(_e_out(join(aim(_cylinder, (-0.1585,0.2040,0.376), (-0.1585,0.2200,0.452)), box(0.010,0.040,0.009,at=[(-0.1495,0.230,0.406),(-0.1495,0.232,0.432)]) | bevel(all,0.001)),-1))
+
+# The stand, folded up between the left tube and the pipe: a bracket, a forged leg on its edge beside the pipe, its spring and its foot.
+_leg = sweep(rect2d(0.0090,0.0190,r=0.0030,segs=2), spline([(0.1275,0.006,0.1795),(0.1310,0.070,0.1800),(0.1380,0.150,0.1800),(0.1460,0.232,0.1650)],4))
+_coil = aim(revolve([(0,0.0),(0.0040,0.0)] + [q for i in range(9) for q in [(0.0042,0.002+0.0075*i),(0.0062,0.0055+0.0075*i)]] + [(0.0040,0.071),(0,0.071)], segs=8), (0.1290,0.024,0.1985), (0.1320,0.095,0.1990))
+frame_stand = gloss(join(_leg, _coil, slab([(-0.020,0.158),(0.026,0.155),(0.030,0.190),(-0.012,0.194)] | fillet2d(0.008,segs=3), 0.1000, 0.1145, 0.001), cyl(0.0125,0.021,axis=x,segs=16,at=(0.1220,0.006,0.1800)), _e_rod((0.1320,0.092,0.1990),(0.1325,0.101,0.1840),0.0036,6), _e_rod((0.1070,0.018,0.1850),(0.1290,0.027,0.1985),0.0036,6), box(0.044,0.056,0.007,at=(0,0,0)) | bevel(vertical,0.012,segs=3) | rot(-9,0,0) | move(0.1400,0.2440,0.1560)))
+
+# The horn, and the air box between the tubes, with a battery behind it.
+_horn_at = (0.071,-0.338,0.688)
+_horn_to = (0.098,-0.448,0.664)
+frame_horn = gloss(join(aim(revolve([(0,-0.054),(0.0120,-0.054),(0.0165,-0.0515),(0.0180,-0.0470),(0.0180,-0.0340),(0.0200,-0.0300),(0.0280,-0.0225),(0.0340,-0.0130),(0.0365,-0.0040),(0.0365,0.0040),(0.0310,0.0040),(0.0290,0.0010),(0.0130,0.0010),(0.0120,0.0060),(0,0.0070)], segs=28), _horn_at, _horn_to), tube([(0.0600,-0.2960,0.7040),(0.0520,-0.3160,0.7190),(0.0340,-0.3790,0.7080)], r=0.0055, segs=8)))
+frame_horn_ring = chrome(aim(revolve([(0.0300,0.000),(0.0375,0.000),(0.0388,0.003),(0.0370,0.0070),(0.0330,0.0080),(0.0300,0.0050),(0.0300,0.000)], segs=32), _horn_at, _horn_to))
+_AIR = [(0.124,0.505),(0.196,0.498),(0.194,0.600),(0.168,0.680),(0.124,0.680)]
+_BACK = [(0.246,0.505),(0.285,0.505),(0.334,0.566),(0.334,0.680),(0.222,0.680)]
+_regulator = (box(0.112,0.078,0.060,at=(0,0.083,0.527)) | bevel(vertical,0.010,segs=3) | bevel(rim,0.003)) + box(0.118,0.004,0.046,at=[(0,0.056+0.0135*i,0.527) for i in range(5)])
+frame_airbox = plastic(join(_regulator, slab(_AIR | fillet2d(0.012,segs=3), -0.102, 0.102, 0.008, 2), slab([(0.16,0.52),(0.27,0.52),(0.27,0.67),(0.16,0.67)], -0.048, 0.048, 0.003), slab(_BACK | fillet2d(0.010,segs=2), -0.102, 0.102, 0.006, 2), pair(slab(_AIR | fillet2d(0.012,segs=3) | offset2d(-0.012), 0.098, 0.1045, 0.001))))
+# Cables from the steering head: the throttle goes under the tank, and the clutch goes down along the right tube.
+_gas = spline([spot(0.0085,OFFSET,0.60),(0.0085,-0.3960,0.7850),(0.0200,-0.3600,0.7440),(0.0440,-0.3180,0.7320),(0.0520,-0.2200,0.7280),(0.0620,-0.0800,0.7270),(0.0900,0.0250,0.7060),(0.1022,0.0620,0.6680),(0.1022,0.0750,0.6360)], 4)
+_clutch_way = spline([spot(-0.0085,OFFSET,0.60),(-0.0085,-0.3960,0.7850),(-0.0300,-0.3600,0.7220),(-0.0580,-0.3240,0.6200),(-0.0720,-0.2820,0.4800),(-0.1080,-0.2180,0.4060),(-0.1380,-0.1350,0.3960),(-0.1480,-0.0600,0.4080),(-0.1470,-0.0140,0.4165)], 4)
+frame_cables = rubber(join(tube(_gas, r=0.0032, segs=6), tube(_clutch_way, r=0.0034, segs=6), tube(spline([(0.040,0.172,0.500),(0.046,0.130,0.470),(0.040,0.098,0.478),(0.030,0.082,0.470)],4), r=0.0050, segs=6), tube(spline([(-0.020,0.172,0.510),(-0.016,0.120,0.520),(-0.030,0.060,0.500),(-0.060,0.030,0.440)],4), r=0.0036, segs=6)))

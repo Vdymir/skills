@@ -1,0 +1,100 @@
+# What slides and what steers. The fork is modelled upright, with the axle at the origin and the steering line at y = OFFSET, and lean() puts it in its place.
+
+# The sliders: a split foot around the axle with its pinch bolts, two bands where the stays of the mudguard end, a pad with two bolts in front of them, and on the left the ears of the caliper.
+_slider = revolve([(0,-0.029),(0.014,-0.029),(0.0205,-0.023),(0.0235,-0.011),(0.0235,0.026),(0.0280,0.038),(0.0280,0.1822),(0.0298,0.1836),(0.0298,0.1964),(0.0280,0.1978),(0.0280,0.2490),(0.0302,0.2506),(0.0302,0.2654),(0.0282,0.2670),(0.0282,0.2735),(0.0300,0.2750),(0.0300,0.287),(0.0285,0.290),(0,0.290)], segs=24) | move(LEG,0,0)
+_foot = cyl(0.0205, 0.050, axis=x, segs=24, at=(LEG+0.001,0,0)) | bevel(all,0.0015)
+_boss = cyl(0.0095, 0.011, axis=x, segs=12, at=[(LEG-0.0285,0,z) for z in (0.190,0.258)])
+_split = join([(box(0.030,0.018,0.021,at=(LEG+0.004,y,0)) | bevel(all,0.002)) - box(0.050,0.020,0.0022,at=(LEG+0.004,y*1.25,0)) for y in (-0.0265,0.0265)])
+_pad = box(0.0155,0.012,0.090,at=(LEG,-0.0275,0.224)) | bevel(all,0.0022) | rot(0,0,-24,origin=(LEG,0,0))
+_EAR = [(0.006,0.180),(0.034,0.172),(0.066,0.168),(0.076,0.156),(0.068,0.143),(0.044,0.140),(0.036,0.126),(0.037,0.102),(0.052,0.095),(0.078,0.093),(0.086,0.081),(0.078,0.068),(0.050,0.062),(0.024,0.046),(0.006,0.040)]
+_ear = from_side(_EAR | fillet2d(0.006,segs=2), LEG-0.016, LEG-0.003) | bevel(all,0.0012)
+fork_sliders = lean(alloy(join(pair(join(_slider, _foot, _boss, _split, _pad)), _ear)))
+_pinch = join(polygon(6,0.0052,0.0055,at=[(LEG+0.004,y,0.0125) for y in (-0.0295,0.0295)]), side_bolt(0.0042,LEG+0.0262,0,0.0345), polygon(6,0.0056,0.005,at=[(0,0,0.0350)]) | rot(90,0,0) | move(LEG,0,0.190) | rot(0,0,-24,origin=(LEG,0,0)), polygon(6,0.0056,0.005,at=[(0,0,0.0350)]) | rot(90,0,0) | move(LEG,0,0.258) | rot(0,0,-24,origin=(LEG,0,0)))
+# A round reflector on the outside of each slider, in a chrome ring.
+def _flank(p) = p | rot(0,90,0) | move(LEG,0,0.224)
+_bezel = _flank(revolve([(0,0.019),(0.0160,0.019),(0.0166,0.0320),(0.0158,0.0332),(0.0143,0.0326),(0,0.0326)], segs=22))
+fork_reflectors = lean(pair(_flank(revolve([(0,0.0362),(0.0075,0.0354),(0.0125,0.0336),(0.0143,0.0318),(0.0143,0.0230),(0,0.0230)], segs=18)))) | smooth(40) | mat("reflector_amber", color=(0.80,0.30,0.02), roughness=0.22)
+fork_axle = lean(chrome(pair(join(cyl(0.0085,0.1445,axis=x,segs=14,at=(0.07225,0,0)), cyl(0.0135,0.012,axis=x,segs=20,at=(0.0775,0,0)), polygon(6,0.0145,0.017) | rot(0,90,0) | move(LEG+0.0275,0,0), _bezel))))
+
+# The bellows over the seals, and the bands that hold them.
+def _fold(i) = [(0.0272-0.0002*i,0.3010+0.0130*i), (0.0352-0.0005*i,0.3054+0.0130*i), (0.0352-0.0005*i,0.3098+0.0130*i)]
+fork_gaiters = lean(rubber(pair(revolve([(0.019,0.283),(0.0330,0.283),(0.0335,0.285),(0.0335,0.298)] + [p for i in range(9) for p in _fold(i)] + [(0.0252,0.4185),(0.0245,0.4200),(0.0245,0.4290),(0.0235,0.4300),(0.019,0.4300)], segs=18) | move(LEG,0,0))))
+fork_seals = lean(metal(pair(join(cyl(0.0343,0.0055,segs=24,at=(LEG,0,0.2915)), cyl(0.0254,0.0045,segs=20,at=(LEG,0,0.4245)), box(0.010,0.005,0.0055,at=(LEG-0.012,-0.0335,0.2915)), box(0.008,0.005,0.0045,at=(LEG-0.010,-0.0245,0.4245))))))
+
+_A = 21
+_B = 77
+_lugs = cyl(0.0115, 0.022, axis=x, segs=16, at=[(LEG-0.0225,0.0640,0.1545),(LEG-0.0225,0.0740,0.0805)])
+fork_caliper = lean(caliper_gold(join(jaws(0.160,0.066,_A,_B,[35,63]), pots(0.160,0.066,0.0180,[35,63]), _lugs)))
+fork_pads = lean(dark_metal(pads(0.160,0.066,_A,_B)))
+_taps = join([side_hex(0.0054,0.0945,p[0],p[1]) for t in (26,49,72) for p in [over_axle(0.1665,t)]], [cyl(0.0105,0.003,axis=x,segs=14,at=(0.1005,p[0],p[1])) for t in (35,63) for p in [over_axle(0.140,t)]])
+fork_bolts = lean(metal(join(side_bolt(0.0058,LEG-0.0008,0.0640,0.1545), side_bolt(0.0058,LEG-0.0008,0.0740,0.0805), _taps, pair(_pinch), cyl(0.0062,0.010,segs=10,at=(0.082,0.0905,0.1520)))))
+
+# The tubes, the two clamps with their stem and their pinch bolts, and the caps.
+steer_tubes = lean(chrome(cyl(0.0205, CAP-0.110, segs=28, at=[(x,0,(CAP+0.106)/2) for x in (-LEG,LEG)])))
+def _yoke(front, waist, h) = from_above(both([(0.048,front),(0.078,front+0.002)] + [(LEG+0.029*cos(radians(a)),0.029*sin(radians(a))) for a in linspace(-104,110,11)] + [(0.062,waist)] + [(0.0295*cos(radians(a)),OFFSET+0.0295*sin(radians(a))) for a in linspace(-8,80,6)]), h-0.015, h+0.015) | bevel(all,0.0022)
+def _pincher(h) = (box(0.024,0.018,0.022,at=(LEG,-0.0320,h)) | bevel(all,0.0025)) - box(0.0022,0.030,0.06,at=(LEG,-0.0400,h))
+_HOSE = 0.0445
+_clip = join(pipe(0.0090,0.0054,0.010,segs=14,at=(LEG,_HOSE,CLAMP_LOW)), box(0.010,0.013,0.008,at=(LEG,_HOSE-0.0120,CLAMP_LOW)))
+steer_clamps = lean(alloy(join(_yoke(-0.030,0.030,CLAMP_TOP), _yoke(-0.016,0.026,CLAMP_LOW), pair(join(_pincher(CLAMP_TOP), _pincher(CLAMP_LOW))), cyl(0.0265,CLAMP_TOP-CLAMP_LOW-0.1485,segs=24,at=[(0,OFFSET,CLAMP_LOW+0.0162),(0,OFFSET,CLAMP_TOP-0.0162)]), cyl(0.0150,0.170,segs=12,at=(0,OFFSET,(CLAMP_TOP+CLAMP_LOW)/2)), _clip)))
+_lid = join(cyl(0.0218,0.011,segs=24,at=(LEG,0,CAP)) | bevel(all,0.0025), polygon(6,0.0115,0.012,at=(LEG,0,CAP+0.009)))
+_nut = join(cyl(0.0225,0.005,segs=24,at=(0,OFFSET,0.7060)), polygon(6,0.0205,0.014,at=(0,OFFSET,0.7145)) | bevel(top_rim,0.0015), cyl(0.0125,0.006,segs=18,at=(0,OFFSET,0.7235)) | bevel(top_rim,0.002))
+steer_caps = lean(chrome(join(pair(_lid), _nut, pair(join([side_bolt(0.0052,LEG+0.0145,-0.0335,h) for h in (CLAMP_TOP,CLAMP_LOW)])))))
+
+# The bar over its two risers.
+_RISE = 0.745
+_riser = join(box(0.024,0.030,0.050,at=(0.042,0,0.722)) | bevel(vertical,0.004), cyl(0.0190,0.0235,axis=x,segs=24,at=(0.042,0,_RISE)), box(0.0225,0.044,0.0150,at=(0.042,0,_RISE)) | bevel(all,0.002))
+steer_risers = lean(alloy(pair(_riser)))
+_LINE = spline([(-p[0],p[1],p[2]) for p in [BAR[5],BAR[4],BAR[3],BAR[2],BAR[1]]] + BAR, 4)
+steer_bar = chrome(tube(_LINE, r=BAR_R, segs=16))
+
+# What the hands hold, along the last straight piece of the left side: x goes out along the bar, y to the rider and z up.
+_REACH = (BAR[5][0]-BAR[4][0], BAR[5][1]-BAR[4][1], BAR[5][2]-BAR[4][2])
+_LONG = sqrt(_REACH[0]**2+_REACH[1]**2+_REACH[2]**2)
+_YAW = atan2(_REACH[1],_REACH[0])
+_DIP = asin(-_REACH[2]/_LONG)
+def _hand(p) = p | rot(0,degrees(_DIP),degrees(_YAW)) | move(BAR[4][0],BAR[4][1],BAR[4][2])
+def _palm(x, y, z) = (BAR[4][0]+(x*cos(_DIP)+z*sin(_DIP))*cos(_YAW)-y*sin(_YAW), BAR[4][1]+(x*cos(_DIP)+z*sin(_DIP))*sin(_YAW)+y*cos(_YAW), BAR[4][2]-x*sin(_DIP)+z*cos(_DIP))
+def _right(p) = (-p[0],p[1],p[2])
+def _along(pts, n) = revolve(pts, segs=n) | rot(0,90,0)
+steer_grips = rubber(pair(_hand(_along([(0.009,0.052),(0.0205,0.052),(0.0215,0.0535),(0.0205,0.0555),(0.0170,0.0570)] + [p for i in range(10) for z in [0.0575+0.0107*i] for p in [(0.0172,z),(0.0172,z+0.0076),(0.0152,z+0.0091)]] + [(0.0168,_LONG-0.0030),(0.0160,_LONG),(0.009,_LONG)], 14))))
+steer_ends = alloy(pair(_hand(_along([(0,_LONG-0.004),(0.0135,_LONG-0.004),(0.0135,_LONG+0.002),(0.0162,_LONG+0.003),(0.0162,_LONG+0.012),(0.0140,_LONG+0.0165),(0.0060,_LONG+0.0175),(0,_LONG+0.0175)], 18))))
+
+# Switches, and their small buttons toward the thumb.
+_box = (box(0.031,0.038,0.046,at=(0.0355,0.001,-0.002)) | bevel(all,0.006,segs=2)) - (box(0.060,0.070,0.0016,at=(0.0355,0.001,0.0060)) - box(0.0286,0.0356,0.01,at=(0.0355,0.001,0.0060)))
+steer_switches = plastic(pair(_hand(_box)))
+steer_buttons = metal(join(_hand(join(cyl(0.0055,0.006,axis=y,segs=12,at=(0.0355,0.0205,-0.0125)), box(0.014,0.006,0.005,at=(0.0355,0.0210,0.0000)), box(0.009,0.006,0.008,at=(0.0355,0.0205,0.0115)))), other(_hand(cyl(0.0060,0.006,axis=y,segs=12,at=(0.0355,0.0205,-0.0110))))))
+steer_stop = other(_hand(box(0.016,0.007,0.009,at=(0.0355,0.0210,0.0080)) | bevel(all,0.0015))) | smooth(30) | mat("red_switch", color=(0.62,0.03,0.03), roughness=0.45)
+
+# Levers: thick at the pivot, a bend where the fingers start, and a ball at the end. Each one in its perch.
+_FINGER = [(0.0135,-0.0350,-0.0020),(0.030,-0.0440,-0.0028),(0.050,-0.0560,-0.0040),(0.078,-0.0615,-0.0055),(0.108,-0.0590,-0.0070),(0.134,-0.0545,-0.0080),(0.154,-0.0545,-0.0088)]
+_lever = join(tube(spline(_FINGER,3), r=[keys(i/18,[(0,0.0062),(0.2,0.0056),(0.5,0.0046),(1,0.0036)],ease="linear") for i in range(19)], segs=10) | scale(1,1,1.55), sphere(0.0078,segs=12,rings=7,at=(0.157,-0.0545,-0.0138)))
+_perch = join(cyl(0.0168,0.0165,axis=x,segs=20,at=(0.0100,0,0)) | bevel(all,0.0015), from_above([(0.0020,-0.008),(0.0180,-0.008),(0.0245,-0.028),(0.0230,-0.043),(0.0075,-0.044),(0.0010,-0.030)], -0.0135, 0.0070) | bevel(all,0.0018), cyl(0.0070,0.012,segs=12,at=(0.0100,-0.0060,0.0190)))
+_pivot = join(cyl(0.0068,0.0020,segs=12,at=(0.0135,-0.0350,0.0076)), polygon(6,0.0054,0.0045,at=(0.0135,-0.0350,0.0105)), polygon(6,0.0050,0.0045,at=(0.0135,-0.0350,-0.0150)), polygon(6,0.0038,0.0050,at=[(0.0100,-0.0095,0.0152),(0.0100,0.0095,0.0152)]) | rot(-90,0,0))
+steer_screws = chrome(pair(join(lean(polygon(6,0.0050,0.0050,at=[(0.042,y,_RISE+0.0095) for y in (-0.0165,0.0165)])), _hand(_pivot))))
+_adjuster = join(cyl(0.0068,0.016,axis=x,segs=12,at=(-0.0080,-0.0365,-0.0035)), cyl(0.0042,0.030,axis=x,segs=8,at=(-0.0110,-0.0365,-0.0035)))
+_pump = join(cyl(0.0112,0.050,axis=x,segs=18,at=(-0.0110,-0.0250,-0.0005)) | bevel(all,0.0015), cyl(0.0212,0.0055,segs=24,at=(-0.0110,-0.0300,0.0420)) | bevel(top_rim,0.0015), box(0.020,0.014,0.012,at=(-0.0110,-0.0280,0.0110)))
+steer_levers = alloy(join(pair(_hand(join(_lever, _perch))), _hand(_adjuster), other(_hand(_pump))))
+steer_reservoir = gloss(other(_hand(cyl(0.0200,0.027,segs=24,at=(-0.0110,-0.0300,0.0270)))))
+
+# Round mirrors on stalks that leave the perches. Their glass looks back at the rider.
+def _mirror(p) = p | rot(-82,0,9) | move(MIRROR[0],MIRROR[1],MIRROR[2])
+_shell = revolve([(0,-0.0190),(0.0160,-0.0180),(0.0320,-0.0135),(0.0430,-0.0070),(0.0485,0.0000),(0.0500,0.0050),(0.0492,0.0072),(0.0470,0.0072),(0.0460,0.0040),(0,0.0040)], segs=36)
+_stalk = tube(spline([_palm(0.0100,-0.0060,0.0160),_palm(0.0100,-0.0060,0.0300),] + [(MIRROR[0]-x,MIRROR[1]-y,MIRROR[2]+z) for x,y,z in [(0.104,0.018,-0.012),(0.070,0.029,0.008),(0.032,0.025,0.008),(0.006,0.014,0.002)]],5), r=0.0044, segs=10)
+steer_mirrors = chrome(pair(join(_mirror(_shell), _stalk, sphere(0.0085,segs=10,rings=6,at=(MIRROR[0]-0.012,MIRROR[1]-0.0165,MIRROR[2]+0.0025)), _hand(polygon(6,0.0085,0.007,at=(0.0100,-0.0060,0.0265))))))
+steer_mirror_glass = chrome(pair(_mirror(revolve([(0,0.0074),(0.0240,0.0068),(0.0446,0.0056),(0.0446,0.0020),(0,0.0020)], segs=36))))
+steer_mirror_rims = rubber(pair(_mirror(pipe(0.0480,0.0430,0.0065,segs=36,at=(0,0,0.0035)))))
+
+# Cables: the wires of the switches go along the bar, under two straps, and with the other cable of their side through a clip at the upper clamp into the head tube.
+def _wire(pts, r=0.0031) = tube(spline(pts,4), r=r, segs=6)
+def _under(i) = (_LINE[i][0], _LINE[i][1]-0.0035, _LINE[i][2]-0.0146)
+def _wires(z) = _wire([_palm(0.0355,-0.004,-0.0200),_palm(0.0100,-0.0045,-0.0210),_under(34),_under(32),_under(30),spot(0.1420,-0.001,0.720),spot(0.1410,0.012,0.686),spot(0.121,0.038,z+0.020),spot(0.072,0.048,z+0.006),spot(0.006,0.048,z)])
+_clutch = _wire([_palm(-0.020,-0.0365,-0.0035),_palm(-0.040,-0.0375,-0.0050),spot(0.167,-0.056,0.768),spot(0.155,-0.040,0.724),spot(0.1490,-0.006,0.686),spot(0.129,0.034,0.626),spot(0.074,0.046,0.606),spot(0.006,0.046,0.600)])
+_gas = _wire([_palm(0.0400,-0.0120,-0.0200),_palm(0.0200,-0.0200,-0.0270),_palm(-0.0150,-0.0230,-0.0310),spot(0.170,-0.034,0.738),spot(0.1490,-0.006,0.686),spot(0.130,0.034,0.608),spot(0.072,0.046,0.588),spot(0.006,0.046,0.582)])
+steer_cables = soft(rubber(join(_wires(0.626), _clutch, other(_wires(0.638)), other(_gas))))
+def _strap(i) = join(tube([lerp(_LINE[i],_LINE[i+1],0.25),lerp(_LINE[i],_LINE[i+1],0.72)], r=0.0136, segs=12), tube([lerp(_under(i),_under(i+1),0.25),lerp(_under(i),_under(i+1),0.72)], r=0.0052, segs=7))
+steer_clips = soft(rubber(pair(join(_strap(33), _strap(30), lean(box(0.0260,0.0300,0.0080,at=(0.1420,0.0030,0.6880)) | bevel(all,0.0025))))))
+
+# The brake hose in two pieces: the lower one goes up and down with the fork inside of the upper one, and a rubber boot covers the place.
+_boot = revolve([(0.0035,0.3290),(0.0060,0.3300),(0.0080,0.3345),(0.0080,0.3385),(0.0066,0.3400),(0.0080,0.3415),(0.0080,0.3455),(0.0066,0.3470),(0.0080,0.3485),(0.0080,0.3525),(0.0060,0.3600),(0.0035,0.3610),(0.0035,0.3290)], segs=12) | move(LEG,_HOSE,0)
+steer_hose = soft(plastic(join(lean(_boot), tube(spline([_right(_palm(-0.0340,-0.0250,-0.0005)),_right(_palm(-0.0560,-0.0290,-0.0030)),spot(-0.163,-0.060,0.772),spot(-0.154,-0.050,0.728),spot(-0.149,-0.022,0.676),spot(-0.126,0.029,0.632),spot(-0.080,0.028,0.616),spot(-0.040,0.007,0.610),spot(0,0.002,0.604),spot(0.046,0.009,0.588),spot(0.084,0.032,0.558),spot(LEG,_HOSE,0.522),spot(LEG,_HOSE,0.470),spot(LEG,_HOSE,0.408),spot(LEG,_HOSE,0.346)],3), r=0.0054, segs=8))))
+fork_hose = soft(lean(rubber(tube(spline([(0.082,0.0905,0.1560),(0.083,0.0880,0.1760),(0.091,0.0690,0.2080),(0.101,0.0515,0.2450),(LEG,_HOSE,0.2880),(LEG,_HOSE,0.3420),(LEG,_HOSE,0.3980)],3), r=0.0044, segs=7))))

@@ -1,0 +1,70 @@
+# Everything that you read on a picture of this car. Change this page first: the skin and the parts follow it.
+PAINT = (0.98,0.74,0.07)
+BLACK = (0.018,0.019,0.022)
+HIDE = (0.20,0.19,0.18)
+# The wheels: radius and width of the tire, radius of the rim, half of the track and the place of both axles.
+WHEEL = 0.305
+TIRE = 0.195
+RIM = 0.207
+TRACK = 0.735
+FRONT = -1.23
+REAR = 1.23
+
+# The body, as lines to read next to the pictures: each has its value at some places along Y.
+HALF = [(-1.923,0.44),(-1.885,0.59),(-1.80,0.71),(-1.68,0.785),(-1.55,0.832),(-1.23,0.850),(-0.90,0.832),(-0.45,0.818),(0.10,0.818),(0.70,0.828),(1.23,0.850),(1.55,0.836),(1.70,0.805),(1.80,0.755),(1.85,0.69),(1.872,0.60)]
+FLOOR = [(-1.923,0.27),(-1.885,0.205),(-1.80,0.175),(-1.68,0.165),(-1.55,0.160),(1.55,0.165),(1.70,0.195),(1.80,0.23),(1.85,0.28),(1.872,0.34)]
+TOP = [(-1.923,0.69),(-1.885,0.755),(-1.80,0.805),(-1.68,0.842),(-1.55,0.873),(-1.23,0.943),(-0.90,1.010),(-0.45,0.992),(0.10,0.980),(0.70,0.976),(1.23,0.982),(1.55,0.984),(1.70,0.975),(1.80,0.955),(1.85,0.91),(1.872,0.84)]
+CREASE = [(-1.923,0.48),(-1.885,0.52),(-1.80,0.57),(-1.68,0.61),(-1.55,0.64),(-1.23,0.695),(-0.90,0.72),(-0.45,0.728),(0.70,0.745),(1.23,0.765),(1.55,0.775),(1.70,0.77),(1.80,0.755),(1.85,0.72),(1.872,0.66)]
+# The cabin: its height, half of its width at the belt and how much it leans in. It goes on under the skin in front and behind,
+# so that both cross at a clear angle. BELT is under the skin all along. The tail falls from the end of the roof.
+ROOF = [(-1.20,0.800),(-1.00,0.935),(-0.85,1.030),(-0.40,1.305),(-0.15,1.405),(0.15,1.453),(0.55,1.465),(1.00,1.458),(1.35,1.443),(1.56,1.422),(1.635,1.372),(1.685,1.260),(1.735,1.110),(1.785,0.975),(1.835,0.840)]
+WIDE = [(-1.20,0.58),(-1.00,0.67),(-0.85,0.715),(-0.40,0.752),(0.15,0.765),(0.55,0.768),(1.00,0.768),(1.35,0.757),(1.56,0.738),(1.635,0.725),(1.685,0.712),(1.735,0.70),(1.785,0.68),(1.835,0.655)]
+LEAN = [(-1.20,0.00),(-1.00,0.02),(-0.85,0.045),(-0.40,0.125),(-0.15,0.155),(0.15,0.170),(0.55,0.172),(1.00,0.170),(1.35,0.167),(1.56,0.155),(1.635,0.140),(1.685,0.110),(1.735,0.070),(1.785,0.030),(1.835,0.00)]
+BELT = 0.86
+
+# From the side (y,z): the window, the post that splits it where the door ends, the door, its handle and the flap of the tank.
+SIDE_WINDOW = [(-0.64,0.985),(-0.40,1.185),(-0.18,1.300),(0.02,1.350),(0.35,1.372),(0.95,1.362),(1.24,1.325),(1.35,1.20),(1.39,1.03),(1.35,0.990),(0.60,0.980)] | fillet2d(0.035, segs=5)
+POST = [(0.640,0.93),(0.700,0.93),(0.665,1.42),(0.605,1.42)]
+DOOR = [(-0.62,0.25),(-0.72,0.55),(-0.72,0.80),(-0.68,0.990),(0.665,0.990),(0.665,0.50),(0.53,0.25)] | fillet2d(0.03, segs=4)
+HANDLE = (0.50,0.845)
+FLAP = (1.42,0.84)
+# From above (x,y): the windshield from its foot and the hood. From behind (x,z): the rear window and the door of the trunk.
+COWL = -0.83
+WINDSHIELD = both([(0.30,COWL),(0.630,-0.775),(0.606,-0.60),(0.565,-0.40),(0.530,-0.25),(0.475,-0.175),(0.25,-0.155)]) | fillet2d(0.03, segs=5)
+REAR_WINDOW = both([(0.25,1.030),(0.520,1.040),(0.565,1.085),(0.500,1.290),(0.455,1.325),(0.25,1.330)]) | fillet2d(0.03, segs=5)
+HOOD = both(spline([(0.640,-0.940),(0.665,-1.15),(0.660,-1.40),(0.610,-1.62),(0.480,-1.765),(0.240,-1.820),(0.02,-1.826)], 5))
+TRUNK = both([(0.500,1.370),(0.530,1.290),(0.606,1.060),(0.606,0.985),(0.572,0.930),(0.545,0.620),(0.500,0.560),(0.25,0.550)]) | fillet2d(0.03, segs=4)
+# From the front (x,z): the round head lamp with its ring of light, the grille between both, the intake and the plate. Its
+# projector says how far behind the nose it is too, (x,behind,z).
+LAMP = (0.575,0.668)
+HEAD_LAMP = circle2d(0.098, at=LAMP, segs=ROUND)
+DAY_LIGHT = line(circle2d(0.088, at=LAMP, segs=ROUND), 0.015)
+EYES = [(0.575,0.100,0.668)]
+GRILLE = both([(0.400,0.650),(0.440,0.668),(0.440,0.690),(0.400,0.704),(0.20,0.706)]) | fillet2d(0.012, segs=3)
+MOUTH = both([(0.470,0.258),(0.556,0.325),(0.552,0.392),(0.470,0.425),(0.20,0.418)]) | fillet2d(0.028, segs=4)
+INDICATOR = circle2d(0.030, at=(0.655,0.415), segs=ROUND)
+PLATE_F = 0.535
+# From behind (x,z): the upright lamps, their ring of light, the brakes, the reverse lamps, the dark bumper, the plate, the
+# handle over it and the only pipe.
+TAIL_LAMP = sides([(0.595,0.650),(0.700,0.658),(0.748,0.700),(0.748,0.870),(0.705,0.920),(0.605,0.930)]) | fillet2d(0.022, segs=4)
+TAIL_BAR = line(TAIL_LAMP | offset2d(-0.014), 0.014)
+BRAKE_LAMP = sides(rect2d(0.062, 0.095, at=(0.672,0.825))) | fillet2d(0.010, segs=2)
+REVERSE_LAMP = sides(rect2d(0.062, 0.046, at=(0.668,0.715))) | fillet2d(0.010, segs=2)
+DIFFUSER = both([(0.600,0.10),(0.620,0.300),(0.580,0.380),(0.30,0.392)]) | fillet2d(0.02, segs=3)
+PLATE_R = 0.715
+GATE_HANDLE = 0.815
+PIPE = (-0.40,0.270)
+# The gaps of the bumpers. The front one goes up to the hood (y,x), and the rear one goes back to the lamp (y,z,x).
+BUMPER_F = (-1.53,0.605)
+BUMPER_R = (1.46,0.600,0.542)
+# The middle of the left mirror, and the cushion of the driver where the hips go. The cabin and its floor are around both.
+MIRROR = (0.886,-0.50,1.065)
+HIP = (0.345,-0.02,0.50)
+SILL = 0.28
+# From the side (y,z), where the roof ends, which is where the spoiler starts, and what of it is black. The edge of that goes
+# through the windows, so only the pillars show it.
+ROOF_END = (1.56,1.422)
+ROOF_ZONE = [(-0.28,1.60),(-0.28,1.55),(-0.125,1.295),(1.20,1.295),(1.90,1.275),(1.90,1.60)]
+
+# Each window is cut from where it is seen the most from the front: in this car the rear one from behind.
+def windows(grow) = pair(from_side(SIDE_WINDOW | offset2d(grow), 0.3, 1.1)) + from_above(WINDSHIELD | offset2d(grow), BELT+0.05, 3) + behind(REAR_WINDOW | offset2d(grow), 0.7)

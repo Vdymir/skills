@@ -2,6 +2,11 @@
 
 A collection of agent skills for Codex, Claude Code and Cursor. Each skill lives in its own folder under [skills/](skills/).
 
+| Skill | What it does |
+| --- | --- |
+| [ReelKit](#reelkit) | Plans and renders vertical videos from product footage |
+| [MotorKit](#motorkit) | Models cars and motorcycles as code for games |
+
 ## [ReelKit](skills/reelkit/)
 
 **Turn product footage into a vertical video with an AI coding agent or a local CLI.**
@@ -57,8 +62,56 @@ Choose **launch**, **gameplay**, **cinematic** or **tutorial** for a three-beat 
 
 See the [media guide](skills/reelkit/references/workflow.md) for a complete JSON example, Spanish voice commands and export settings. Prefer pip? Run `python -m pip install .` inside a virtual environment and use `reelkit` directly.
 
-### Contribute
+## [MotorKit](skills/motorkit/)
 
-Run `uv run python -m unittest discover -s tests -v` before submitting changes. Include a small reproducible case for renderer bugs. Use synthetic or redistributable media and keep private recordings, keys and account data out of issues and commits.
+**Model cars and motorcycles as code, close to a reference and light enough for phones.**
+
+[Guía en español](README.es.md#motorkit) · [Bob](skills/motorkit/references/bob.md) · [Cars](skills/motorkit/references/car.md) · [Motorcycles](skills/motorkit/references/motorcycle.md) · [Levels of detail](skills/motorkit/references/finish.md) · [In the game](skills/motorkit/references/game.md)
+
+The vehicle is a few text files that [Bob](https://github.com/bndrwe/bob) turns into solids in seconds. One page of sizes decides where everything goes, so nobody starts from nothing: copy an example, change its page, and there is a whole vehicle with other wheels, another length and another roof. Then an agent, or three at the same time, replaces what gives it its character. The skill brings the ready made pieces and the tools around them:
+
+- a studio that lays your reference and your model side by side, from the same spot and with the same lens;
+- a way to find where ordinary photos were taken from, so you can measure on them;
+- a build that writes four levels of detail from one model, each one inside of its number of triangles;
+- a check that finds open parts, pieces that hang in the air, flickering surfaces, holes, joints that hit something and how far a motorcycle can lean, with the camera that shows each problem;
+- a loader for Three.js, with wheels, steering, fork and lamps that move and shine by their name.
+
+The three vehicles below are included. They were modeled from scratch and have no image textures. An agent that had never used the skill got the hatchback out of the coupe in 14 minutes.
+
+![A coupe, a hatchback and a roadster made with MotorKit](examples/motorkit.jpg)
+
+### Try it
+
+Install [Bun](https://bun.sh) and Chrome. Without Chrome run `bunx playwright-core install chromium`. Bob has builds for macOS, Windows and Linux on x86-64: the first run downloads version 1.3.3 and checks the file.
+
+```sh
+git clone https://github.com/Vdymir/skills.git
+cd skills/skills/motorkit
+bun install
+bun run studio examples/coupe
+bun run build examples/coupe
+bun run measure examples/coupe
+```
+
+Open **studio/now/sheet.jpg**. Change a number in examples/coupe/parts/00-layout.pipe and run it again: the rest of the car follows. To compare with pictures of your own, save them as side.jpg, front34.jpg and so on, and add `--ref your-pictures/`. The files for the game are in **build/**.
+
+### Install the agent skill
+
+```sh
+uv run python install.py claude motorkit
+# Alternatives
+uv run python install.py codex motorkit
+uv run python install.py cursor motorkit
+```
+
+Start a fresh agent session and try this prompt.
+
+> Use $motorkit to build a small wagon for my Three.js game from the pictures in my reference folder. On phones it has to stay under 25,000 triangles. Show me the list of differences before you model.
+
+Use references that you may look at, leave logos and names out, and check the rights that apply before you ship a close likeness of a real vehicle.
+
+## Contribute
+
+Run the tests before submitting changes: `uv run python -m unittest discover -s tests -v` for ReelKit, and `bun test` and `bun run check` in skills/motorkit for MotorKit. Include a small reproducible case for renderer bugs. Use synthetic or redistributable media and keep private recordings, keys and account data out of issues and commits.
 
 [MIT license](LICENSE). External programs, services and user media retain their own terms.

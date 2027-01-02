@@ -1,0 +1,7 @@
+# What moves, by name. A group inside of another one moves with it.
+group("steer_fl", ["caliper_fl"], pivot=(TRACK,FRONT,WHEEL))
+group("steer_fr", ["caliper_fr"], pivot=(-TRACK,FRONT,WHEEL))
+group("steer_fl/wheel_fl", ["tire_l_0","rim_l_0","nuts_l_0","disc_l_0"], pivot=(TRACK,FRONT,WHEEL))
+group("steer_fr/wheel_fr", ["tire_r_0","rim_r_0","nuts_r_0","disc_r_0"], pivot=(-TRACK,FRONT,WHEEL))
+group("wheel_rl", ["tire_l_1","rim_l_1","nuts_l_1","disc_l_1"], pivot=(TRACK,REAR,WHEEL))
+group("wheel_rr", ["tire_r_1","rim_r_1","nuts_r_1","disc_r_1"], pivot=(-TRACK,REAR,WHEEL))

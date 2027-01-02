@@ -1,0 +1,43 @@
+# A wheel at the origin with its outside at +X, and then four of them. SIDE is half of its width.
+SIDE = TIRE/2
+# Points of the tire, from the edge of the rim (0) to the tread (1). Its three grooves are 7 mm deep.
+def rise(k, x) = (RIM+(WHEEL-RIM)*k, SIDE*x)
+_half = [rise(0,0.833),rise(0.143,0.944),rise(0.429,1),rise(0.714,0.972),rise(0.888,0.889),rise(0.974,0.759),rise(1,0.556)] + [(WHEEL-d,SIDE/3+x) for d,x in [(0,0.006),(0.007,0.004),(0.007,-0.004),(0,-0.006)]] + [(WHEEL,0.006),(WHEEL-0.007,0.004)]
+_tire = revolve([(p[0],-p[1]) for p in _half] + back(_half) + [(RIM,-SIDE*0.833)], segs=ROUND+16)
+_barrel = revolve([(RIM+0.011,SIDE-0.012),(RIM+0.007,SIDE-0.0045),(RIM-0.001,SIDE-0.0045),(RIM-0.008,SIDE-0.014),(RIM-0.016,SIDE-0.048),(RIM-0.024,0),(RIM-0.022,-SIDE+0.038),(RIM,-SIDE+0.016),(RIM+0.004,-SIDE+0.018),(RIM-0.016,-SIDE+0.042),(RIM-0.018,0),(RIM-0.010,SIDE-0.048),(RIM,SIDE-0.020),(RIM+0.011,SIDE-0.012)], segs=ROUND+8)
+# One arm goes from the hub to the rim, hollow toward the middle. Two of them make a spoke.
+def arm(a) = loft([[(x*cos(radians(a*k))-w*sin(radians(a*k)), x*sin(radians(a*k))+w*cos(radians(a*k)), SIDE-h) for w,h in [(-s,z+0.022),(-s,z+0.006),(-s*0.55,z),(s*0.55,z),(s,z+0.006),(s,z+0.022)]] for x,z,s,k in [(0.030,0.050,0.016,0.1),(0.075,0.052,0.0125,0.45),(RIM*0.63,0.042,0.0105,0.8),(RIM*0.856,0.026,0.0110,0.97),(RIM-0.008,0.012,0.0130,1.0)]])
+_spokes = join(arm(13), arm(-13)) | radial(5)
+_hub = revolve([(0,SIDE-0.046),(0.030,SIDE-0.046),(0.034,SIDE-0.050),(0.060,SIDE-0.052),(0.066,SIDE-0.058),(0.066,0),(0,0)], segs=ROUND)
+def turned(p) = p | rot(0,90,0)
+tire = rubber(turned(_tire))
+rim = alloy(turned(join(_barrel, _spokes, _hub)))
+nuts = dark_metal(turned(join(polygon(6, 0.0085, 0.012, at=[(0.046*cos(radians(72*i+36)),0.046*sin(radians(72*i+36)),SIDE-0.048) for i in range(5)]), cyl(0.020, 0.003, segs=ROUND, at=(0,0,SIDE-0.0455)))))
+# The brake goes under the spokes, so it follows the width of the wheel.
+BRAKE = SIDE-0.088
+_disc = pipe(RIM-0.064, 0.082, 0.007, segs=ROUND, at=[(0,0,BRAKE+d) for d in (-0.014,0.002)]) | add(cyl(0.084, 0.034, segs=ROUND, at=(0,0,BRAKE-0.002)))
+_holes = cyl(0.0048, 0.1, segs=6, at=[((RIM-0.122+0.019*j)*cos(radians(30*i+11*j)), (RIM-0.122+0.019*j)*sin(radians(30*i+11*j)), BRAKE-0.006) for i in range(12) for j in range(3)])
+disc = metal(turned(_disc - _holes if Q > 2 else _disc))
+_corners = [(TRACK,FRONT,WHEEL),(TRACK,REAR,WHEEL)]
+_others = [(-TRACK,FRONT,WHEEL),(-TRACK,REAR,WHEEL)]
+inst(tire, at=_corners, name="tire_l")
+inst(tire, at=_others, rot=(0,0,180), name="tire_r")
+del("tire")
+inst(rim, at=_corners, name="rim_l")
+inst(rim, at=_others, rot=(0,0,180), name="rim_r")
+del("rim")
+inst(nuts, at=_corners, name="nuts_l")
+inst(nuts, at=_others, rot=(0,0,180), name="nuts_r")
+del("nuts")
+inst(disc, at=_corners, name="disc_l")
+inst(disc, at=_others, rot=(0,0,180), name="disc_r")
+del("disc")
+# A caliper holds the disc from behind in front, and from ahead at the rear.
+_caliper = extrude2d(arc(0,0,RIM-0.046,-30,30,9) + arc(0,0,RIM-0.110,30,-30,7), BRAKE-0.050, BRAKE+0.014) | bevel(all, 0.006) | cut(pipe(RIM-0.060, 0.05, 0.030, segs=ROUND, at=(0,0,BRAKE-0.006))) | smooth(30) | mat("caliper", color=(0.86,0.60,0.05), roughness=0.35)
+def hold(y, turn, side) = _caliper | rot(0,0,turn) | rot(0,90,0) | move(TRACK,y,WHEEL) | scale(side,1,1)
+caliper_fl = hold(FRONT, 78, 1)
+caliper_fr = hold(FRONT, 78, -1)
+caliper_rl = hold(REAR, -78, 1)
+caliper_rr = hold(REAR, -78, -1)
+# The rear ones hang from the liner. The front ones turn with their joint.
+caliper_arms = dark_metal(pair(box(0.13, 0.034, 0.050, at=(TRACK+BRAKE-0.100,REAR-RIM+0.091,WHEEL-0.031))))

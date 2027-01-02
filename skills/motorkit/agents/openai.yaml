@@ -1,0 +1,4 @@
+interface:
+  display_name: "MotorKit"
+  short_description: "Model cars and motorcycles as code for games"
+  default_prompt: "Use $motorkit to build a car for my Three.js game from the pictures in my reference folder."

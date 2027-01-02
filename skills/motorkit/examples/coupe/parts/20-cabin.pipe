@@ -1,0 +1,30 @@
+# What you see through the glass. Dark and simple, but all in its place.
+lining = cloth(room() - room(0.006) - windows(-0.002))
+
+# The front, with the foot of the windshield at the origin.
+def at_cowl(p) = p | move(0, COWL, at(COWL,TOP))
+_dash = from_side([(-0.075,-0.322),(-0.075,-0.007),(0.105,0.026),(0.285,0.020),(0.370,-0.027),(0.390,-0.102),(0.340,-0.182),(0.325,-0.322)] | fillet2d(0.02, segs=2), -0.8, 0.8)
+_hood = from_side([(0.185,0.008),(0.205,0.063),(0.325,0.053),(0.340,-0.002)] | fillet2d(0.015, segs=2), HIP[0]-0.155, HIP[0]+0.145)
+dash = plastic(at_cowl(join(_dash, _hood)) * room(0.008))
+gauges = gloss(at_cowl(join(from_side([(0.325,0.003),(0.313,0.043),(0.317,0.044),(0.330,0.003)], HIP[0]-0.125, HIP[0]+0.115), box(0.26, 0.010, 0.10) | rot(15,0,0) | move(0,0.381,-0.067))))
+console = plastic(at_cowl(from_side([(0.325,-0.542),(0.325,-0.182),(0.525,-0.262),(1.245,-0.302),(1.245,-0.542)] | fillet2d(0.02, segs=2), -0.11, 0.11)))
+lever = metal(at_cowl(tube([(0,0.605,-0.292),(0,0.590,-0.182)], r=0.008, segs=8) | add(sphere(0.022, segs=12, at=(0,0.588,-0.167)))))
+# The mirror hangs from the roof, ahead of the driver.
+_hang = (HIP[1]-0.130, at(HIP[1]-0.130,ROOF))
+inner_mirror = plastic(join(box(0.20, 0.018, 0.055, at=(0,_hang[0],_hang[1]-0.049)) | bevel(all, 0.006), tube([(0,_hang[0],_hang[1]-0.039),(0,_hang[0]-0.011,_hang[1]-0.008)], r=0.007, segs=8)))
+
+# The driver, with the hips at the origin, and a seat like that on the other side.
+def at_hip(p) = p | move(HIP[0],HIP[1],HIP[2])
+def pad(y, z, half, deep, side) = [(-half,y,z+side),(-half*0.72,y,z+side*0.75),(-half*0.52,y,z),(0,y,z-0.004),(half*0.52,y,z),(half*0.72,y,z+side*0.75),(half,y,z+side),(half*0.98,y,z-deep),(-half*0.98,y,z-deep)]
+_cushion = loft([pad(-0.27,-0.015,0.20,0.07,0.01), pad(-0.24,0.015,0.235,0.12,0.035), pad(0.02,0,0.245,0.14,0.055), pad(0.22,-0.010,0.235,0.14,0.050)]) | subsurf(1)
+_back = loft([pad(0.0,0.0,0.235,0.10,0.045), pad(0.12,0.0,0.250,0.12,0.075), pad(0.36,0.0,0.245,0.11,0.065), pad(0.50,0.0,0.185,0.09,0.02), pad(0.545,0.0,0.135,0.07,0.0)]) | subsurf(1) | rot(73,0,0) | move(0,0.235,0)
+_head = box(0.25, 0.095, 0.165) | bevel(all, 0.03, segs=2) | rot(-14,0,0) | move(0,0.455,0.595)
+_posts = cyl(0.006, 0.16, segs=8, at=[(x,0.445,0.505) for x in (-0.05,0.05)])
+seats = leather(pair(at_hip(join(add(_cushion, _back, _head), _posts))))
+_rim = torus(0.178, 0.0145, segs=ROUND, rings=8) | add(cyl(0.052, 0.035, segs=16, at=(0,0,-0.012))) | add(box(0.30,0.030,0.010, at=(0,0,-0.012))) | add(box(0.030,0.17,0.010, at=(0,-0.085,-0.012)))
+steering_wheel = plastic(at_hip(_rim | rot(67,0,0) | move(0,-0.265,0.395)))
+column = plastic(at_hip(cyl(0.028, 0.20, segs=10) | rot(67,0,0) | move(0,-0.365,0.355)))
+
+# Behind, over the rear axle.
+bench = leather(box(1.00, 0.42, 0.267, z0=SILL+0.003, at=(0,REAR-0.25,0)) | bevel(all, 0.04, segs=2) | add(box(1.00, 0.14, 0.46, at=(0,REAR,0.70)) | bevel(all, 0.04, segs=2) | rot(-20,0,0,origin=(0,REAR-0.02,0.5))))
+shelf = cloth(box(1.2, 0.55, 0.012, at=(0,REAR+0.31,at(REAR+0.31,TOP)-0.014)) * cabin(0.03, 1))

@@ -1,0 +1,67 @@
+# The arm, its two shocks, the chain and the rear brake. The arm is modelled level, with the pivot at the origin and the axle
+# at y = _FAR, and then _swing() gives it its slope. _level() says where a place is there, and _up() goes back.
+_FAR = sqrt((REAR-PIVOT[1])**2+(REAR_R-PIVOT[2])**2)
+_FALL = atan2(REAR_R-PIVOT[2],REAR-PIVOT[1])
+def _swing(p) = p | rot(degrees(_FALL),0,0) | move(PIVOT[0],PIVOT[1],PIVOT[2])
+def _up(x, y, z) = (x, PIVOT[1]+y*cos(_FALL)-z*sin(_FALL), PIVOT[2]+y*sin(_FALL)+z*cos(_FALL))
+def _level(p) = (p[0], (p[1]-PIVOT[1])*cos(_FALL)+(p[2]-PIVOT[2])*sin(_FALL), (p[2]-PIVOT[2])*cos(_FALL)-(p[1]-PIVOT[1])*sin(_FALL))
+_LUG = _level(SHOCK_LOW)
+
+# Two legs of square tube welded to the pivot, a gusset under each shock, and a frame between them that stays away from the tire.
+def _satin(p) = p | smooth(30) | mat("satin_gray", color=(0.40,0.41,0.44), metallic=0.45, roughness=0.40)
+_beam = from_front(rect2d(0.030,0.044,at=(ARM_X,0),r=0.0045,segs=2), 0.006, _FAR+0.046)
+_hinge = cyl(0.0262,0.0320,axis=x,segs=24,at=(ARM_X+0.0005,0,0)) | bevel(all,0.002)
+_seam = [(x,sqrt(0.0268**2-z*z),z) for x,z in [(ARM_X-0.0155,0.0222),(ARM_X,0.0228),(ARM_X+0.0155,0.0222),(ARM_X+0.0158,0.011),(ARM_X+0.0158,-0.011),(ARM_X+0.0155,-0.0222),(ARM_X,-0.0228),(ARM_X-0.0155,-0.0222),(ARM_X-0.0155,0.0222)]]
+_gusset = from_side([(_LUG[1]-0.110,0.0180),(_LUG[1]-0.104,0.0250),(_LUG[1]-0.040,0.0345)] + [(_LUG[1]+0.0155*cos(radians(t)),_LUG[2]+0.0155*sin(radians(t))) for t in linspace(128,18,6)] + [(_LUG[1]+0.036,0.0250),(_LUG[1]+0.042,0.0180)], ARM_X+0.0005, ARM_X+0.0120) | bevel(all,0.0016)
+_bead = tube([(ARM_X+0.0125,_LUG[1]-0.112,0.0222),(ARM_X+0.0125,_LUG[1]+0.044,0.0222)], r=0.0020, segs=5)
+_brace = extrude2d(both([(0.040,0.010),(ARM_X-0.010,0.010),(ARM_X-0.010,0.235),(ARM_X-0.016,0.215),(ARM_X-0.024,0.178),(ARM_X-0.042,0.150),(0.052,0.136),(0.020,0.132)]), -0.013, 0.013, holes=[rect2d(2*ARM_X-0.098,0.056,at=(0,0.072),r=0.020,segs=4)]) | bevel(all,0.003)
+_straps = box(0.013,0.009,0.0105,at=[(0.0055-ARM_X,y,0.0245) for y in (0.120,0.300)])
+arm_swing = _swing(_satin(join(cyl(0.021,0.230,axis=x,segs=24), _brace, pair(join(_beam, _hinge, tube(_seam,r=0.0023,segs=5), _gusset, _bead)), _straps)))
+
+# The axle in its slot, with the plates that stretch the chain, their marks and their bolts, and the studs of the shocks.
+_plate = from_side(rect2d(0.096,0.037,at=(_FAR-0.005,0),r=0.0050,segs=2), ARM_X+0.0105, ARM_X+0.0185) | bevel(all,0.0011)
+_cap = from_front(rect2d(0.0330,0.0470,at=(ARM_X,0),r=0.0060,segs=2), _FAR+0.0440, _FAR+0.0535) | bevel(all,0.0012)
+arm_plates = _swing(alloy(pair(join(_plate, _cap))))
+_marks = box(0.0060,0.0016,0.0075,at=[(ARM_X+0.0160,_FAR+y,0.0130) for y in (-0.046,-0.040,-0.034,-0.028,-0.022,0.022,0.028,0.034)])
+arm_marks = _swing(gloss(pair(join(_marks, from_side(slot2d(0.066,0.0165,at=(_FAR-0.004,-0.0010)), ARM_X+0.0130, ARM_X+0.0190)))))
+_hexes = join(polygon(6,0.0158,0.0120) | rot(0,90,0) | move(ARM_X+0.0205,_FAR,0), cyl(0.0175,0.0090,axis=x,segs=16,at=(ARM_X+0.0170,_FAR,0)), polygon(6,0.0082,0.0092,at=[(0,0,0.0556),(0,0,0.0690)]) | rot(-90,0,0) | move(ARM_X,_FAR,0), cyl(0.0044,0.034,axis=y,segs=8,at=(ARM_X,_FAR+0.063,0)))
+_stud = join(cyl(0.0078,0.044,axis=x,segs=14,at=(SHOCK_LOW[0]-0.003,_LUG[1],_LUG[2])), cyl(0.0140,0.0025,axis=x,segs=18,at=(SHOCK_LOW[0]+0.0102,_LUG[1],_LUG[2])), polygon(6,0.0115,0.0075) | rot(0,90,0) | move(SHOCK_LOW[0]+0.0148,_LUG[1],_LUG[2]))
+arm_axle = _swing(chrome(pair(join(cyl(0.0090,ARM_X+0.0305,axis=x,segs=14,at=(ARM_X/2+0.01525,_FAR,0)), cyl(0.0150,ARM_X-0.114,axis=x,segs=18,at=(ARM_X/2+0.0445,_FAR,0)), _hexes, _stud))))
+
+# The shocks, modelled along Z from their lower eye. Spring, cap, adjuster and rod stay, and the body with its cup slides in them:
+# 35 mm of room under the spring, whose end is 5 mm inside of the cup. Its wall is thick, because a thin one opens in the levels.
+_TALL = sqrt((SHOCK_TOP[1]-SHOCK_LOW[1])**2+(SHOCK_TOP[2]-SHOCK_LOW[2])**2)
+def _shock(p) = p | rot(-degrees(atan2(SHOCK_TOP[1]-SHOCK_LOW[1],SHOCK_TOP[2]-SHOCK_LOW[2])),0,0) | move(SHOCK_LOW[0],SHOCK_LOW[1],SHOCK_LOW[2])
+shock_springs = soft(chrome(pair(_shock(tube([(0.0258*cos(pi*i/5),0.0258*sin(pi*i/5),0.0935+0.2105*i/100) for i in range(101)], r=0.0042, segs=6)))))
+_crown = revolve([(0,0.3040),(0.0300,0.3040),(0.0322,0.3060),(0.0322,0.3140),(0.0300,0.3165),(0.0200,0.3190),(0.0185,0.3250),(0.0130,0.3290),(0.0115,0.3440),(0,0.3440)], segs=24)
+shock_tops = alloy(pair(_shock(join(_crown, cyl(0.0170,0.024,axis=x,segs=20,at=(0,0,_TALL)) | bevel(all,0.0015), cyl(0.0062,0.170,segs=12,at=(0,0,0.222))))))
+_cams = [polar(r,30*(k+o)) for k in range(12) for r,o in [(0.0342,-0.28),(0.0342,0.28),(0.0312,0.36),(0.0312,0.64)]]
+shock_rings = gloss(pair(_shock(extrude2d(_cams, 0.2945, 0.3050))))
+arm_shock_bodies = gloss(pair(_shock(join(revolve([(0,0.008),(0.0105,0.008),(0.0115,0.016),(0.0140,0.021),(0.0140,0.039),(0.0165,0.043),(0.0172,0.055),(0.0172,0.148),(0.0140,0.155),(0,0.155)],segs=18), cyl(0.0155,0.0155,axis=x,segs=20) | bevel(all,0.0015)))))
+arm_shock_cups = chrome(pair(_shock(revolve([(0,0.0460),(0.0205,0.0460),(0.0285,0.0492),(0.0328,0.0555),(0.0342,0.0620),(0.0342,0.0815),(0.0328,0.0830),(0.0328,0.0860),(0.0364,0.0885),(0.0364,0.0955),(0.0350,0.0980),(0.0305,0.0980),(0.0284,0.0950),(0.0284,0.0605),(0,0.0605)],segs=24))))
+
+# The chain follows `_way` of the kit, with the waist of real plates: wide links of steel, and dark ones between them.
+_GAP = (SPROCKET_R[0]-SPROCKET_F[0], SPROCKET_R[1]-SPROCKET_F[1])
+_SLANT = atan2(_GAP[1],_GAP[0])
+_WRAP = acos((SPROCKET_F_R-SPROCKET_R_R)/sqrt(_GAP[0]**2+_GAP[1]**2))
+arm_chain = metal(chain(CHAIN_X, SPROCKET_F, SPROCKET_R, SPROCKET_F_R, SPROCKET_R_R))
+arm_chain_links = dark_metal(chain_links(CHAIN_X, SPROCKET_F, SPROCKET_R, SPROCKET_F_R, SPROCKET_R_R))
+
+# The guard goes over the top run and around the sprocket: `_run(h)` is a line h over the middle of the links.
+def _over(c, r, a) = (c[0]+r*cos(a), c[1]+r*sin(a))
+def _top(h, t) = lerp(_over(SPROCKET_F,SPROCKET_F_R+h,_SLANT+_WRAP),_over(SPROCKET_R,SPROCKET_R_R+h,_SLANT+_WRAP),t)
+def _run(h) = [_top(h,0.23)] + [_over(SPROCKET_R,SPROCKET_R_R+h,a) for a in linspace(_SLANT+_WRAP,radians(44),8)]
+_SHIELD = [(-0.0140,0.0085),(-0.0140,0.0115),(-0.0120,0.0140),(-0.0080,0.0152),(0.0085,0.0152),(0.0135,0.0140),(0.0165,0.0110),(0.0174,0.0065),(0.0174,-0.0040),(0.0181,-0.0055),(0.0174,-0.0070),(0.0148,-0.0070),(0.0148,0.0070),(0.0085,0.0120),(-0.0080,0.0120),(-0.0115,0.0085)]
+_shield = loft([[(CHAIN_X+s[0],_run(s[1])[i][0],_run(s[1])[i][1]) for s in _SHIELD] for i in range(9)])
+_stay = from_side([(REAR+y,REAR_R+z) for y,z in [(0.022,0.089),(0.040,0.084),(0.036,0.007),(0.022,0.011)]], CHAIN_X+0.0152, CHAIN_X+0.0207)
+_tab = from_side([(y+b,z+c) for y,z in [_top(-0.0045,0.45)] for b,c in [(0,0),(0.022,0.001)]] + [(p[1],p[2]) for b in (0.028,0.004) for p in [_up(0,_top(0,0.45)[0]+b-PIVOT[1],0)]], CHAIN_X+0.0152, CHAIN_X+0.0205)
+arm_chain_guard = chrome(join(_shield, _stay, _tab)) | smooth(50)
+
+# The brake on the right: it is modelled on the left around the axle, and then goes to the other side.
+def _far_side(p) = p | scale(-1,1,1) | move(0,REAR,REAR_R)
+_PLATE = [(-0.056,0.010),(-0.048,0.017),(-0.024,0.020),(-0.006,0.060),(0.006,0.098),(0.020,0.112),(0.040,0.106),(0.082,0.074),(0.088,0.058),(0.078,0.046),(0.034,0.018),(0.022,-0.010),(0.008,-0.022),(-0.012,-0.020),(-0.024,-0.008),(-0.050,-0.007)]
+arm_bracket = _far_side(dark_metal(join(from_side(_PLATE | fillet2d(0.005,segs=2), 0.1003, 0.1065), cyl(0.0060,0.014,axis=x,segs=10,at=(0.1050,-0.049,0.005)))))
+arm_caliper = _far_side(caliper_gold(join(jaws(0.125,0.088,13,59,[36]), pots(0.125,0.088,0.0185,[36]))))
+arm_pads = _far_side(dark_metal(pads(0.125,0.088,13,59)))
+arm_bolts = _far_side(metal(join([side_hex(0.0060,0.1162,p[0],p[1]) for p in [over_axle(0.131,18),over_axle(0.131,54)]], cyl(0.0110,0.003,axis=x,segs=14,at=(0.1225,over_axle(0.105,36)[0],over_axle(0.105,36)[1])), cyl(0.0060,0.012,axis=x,segs=10,at=(0.1030,over_axle(0.140,20)[0],over_axle(0.140,20)[1]+0.004)))))
+arm_hose = soft(rubber(tube(spline([(-0.1030,REAR+0.050,REAR_R+0.1300),(-0.1035,REAR+0.034,REAR_R+0.1440),(-0.1045,REAR+0.005,REAR_R+0.1440),(-0.1045,REAR-0.040,REAR_R+0.109),(0.020-ARM_X,REAR-0.080,REAR_R+0.069),(0.016-ARM_X,REAR-0.120,REAR_R+0.044),_up(0.008-ARM_X,_FAR-0.171,0.0278),_up(0.0055-ARM_X,_FAR-0.211,0.0276),_up(0.0055-ARM_X,0.120,0.0276),_up(0.008-ARM_X,0.060,0.0285),(-0.105,0.255,0.380)],3), r=0.0044, segs=7)))

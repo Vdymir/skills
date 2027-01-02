@@ -1,0 +1,22 @@
+# The skin of a car from the lines of its page, the same file in every car. `t` is how far inside of it a layer is: every layer
+# comes from here and not from offset(). Small rings close both ends, because one large face there wrinkles.
+NOSE = HALF[0][0]
+TAIL = HALF[-1][0]
+LOW = min([p[1] for p in FLOOR])
+SECTIONS = places([HALF,FLOOR,TOP,CREASE])
+SPINE = [(y,at(y,ROOF)) for y in places([ROOF,WIDE,LEAN])]
+def half(y, w, z0, z1, zc) = [(w*0.50,y,z0),(w*0.90,y,z0),(w*0.955,y,z0+(zc-z0)*0.08),(w*0.962,y,z0+(zc-z0)*0.22),(w*0.968,y,z0+(zc-z0)*0.55),(w*0.985,y,z0+(zc-z0)*0.93),(w,y,zc),(w*0.984,y,zc+(z1-zc)*0.16),(w*0.945,y,zc+(z1-zc)*0.60),(w*0.885,y,zc+(z1-zc)*0.90),(w*0.74,y,z1-0.010),(w*0.38,y,z1+0.003)]
+def slice(y, t) = ring([(0,y,at(y,FLOOR)+t)] + half(y, at(y,HALF)-t, at(y,FLOOR)+t, at(y,TOP)-t, at(y,CREASE)) + [(0,y,at(y,TOP)+0.010-t)])
+def cap(y, t, by, out) = [(p[0]*by, y+out, z+(p[2]-z)*by) for z in [(at(y,FLOOR)+at(y,TOP))/2] for p in slice(y,t)]
+def hull(t=0, q=Q) = loft([cap(NOSE,t,0.2,t-0.016), cap(NOSE,t,0.6,t-0.012)] + [[(p[0],p[1]*(1-t/TAIL),p[2]) for p in slice(y,t)] for y in SECTIONS] + [cap(TAIL,t,0.6,0.012-t), cap(TAIL,t,0.2,0.016-t)]) | subsurf(q)
+def bow(y, w, z, k, b) = [(w*0.98,y,b-0.10),(w,y,b),(w-k*0.28,y,b+(z-b)*0.35),(w-k*0.68,y,b+(z-b)*0.72),(w-k*0.98,y,z-(z-b)*0.14),(w-k-0.05,y,z-(z-b)*0.035),(w*0.52-k*0.3,y,z-0.004)]
+def cabin(t=0, q=Q) = loft([ring([(0,y,BELT-0.20+t)] + bow(y, at(c[0],WIDE)-t, z, at(c[0],LEAN), min(BELT, c[1]-0.06)) + [(0,y,z+0.010)]) for line in [inward(SPINE + [(SPINE[-1][0],0),(SPINE[0][0],0)], t)] for c,p in zip(SPINE, line) for y,z in [p]]) | subsurf(q)
+
+# What is cut from the front or from behind, so far into the car.
+def ahead(pts, deep) = from_front(pts, NOSE-0.2, NOSE+deep)
+def behind(pts, deep) = from_front(pts, TAIL-deep, TAIL+0.2)
+# Room for the wheels. In front it goes further in, because they steer.
+def well(y, x0, t) = cyl(WHEEL+0.05-t, 0.50, axis="x", segs=ROUND*2, at=[(s*(x0+t+0.25),y,WHEEL+0.01) for s in (-1,1)])
+def wells(t=0) = well(FRONT, TRACK-WHEEL, t) + well(FRONT, TRACK-TIRE/2-0.027, t) + well(REAR, TRACK-TIRE/2-0.027, t)
+# The hollow of the cabin, for the body that is around it and for what goes inside.
+def room(t=0) = cabin(0.035+t, 1) * box(2, REAR-COWL+0.705, 2, at=(0,(REAR+COWL+0.555)/2,1)) + box(2*TRACK-0.41-2*t, REAR-COWL+0.055-2*t, 0.60, z0=SILL+t, at=(0,(REAR+COWL+0.255)/2,0))

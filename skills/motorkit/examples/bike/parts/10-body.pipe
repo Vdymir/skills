@@ -1,0 +1,111 @@
+# The body: tank, seat, covers, grab rail and both mudguards.
+def _b_flat(pts) = [(p[0],p[1]) for p in pts]
+def _b_gold(p) = p | smooth(30) | mat("line_paint", color=GOLD, metallic=0.5, roughness=0.3, clearcoat=1)
+
+# The tank and the weld that runs around its lower edge.
+fuel_tank = paint(tank())
+_b_weld = [(p[0],p[1]+0.0080) for p in spline(TANK_LOW,3)]
+tank_seam = gloss(tank(-0.0045) * from_side([(-0.40,0.814)] + _b_weld + [(0.19,0.752),(0.19,0.7548)] + [(p[0],p[1]+0.0028) for p in back(_b_weld)] + [(-0.40,0.8168)], -0.2, 0.2))
+
+# Where the side of the tank is. Subdivision ends on the curve that these weights give, at each point and half way to the next
+# one: first for its sections along y, and then around each section. What lies on the skin needs no cut with it.
+def _b_soft(c) = [q for i in range(1,len(c)-1) for q in [((c[i-1][0]+4*c[i][0]+c[i+1][0])/6, (c[i-1][1]+4*c[i][1]+c[i+1][1])/6)] + ([((c[i-1][0]+23*c[i][0]+23*c[i+1][0]+c[i+2][0])/48, (c[i-1][1]+23*c[i][1]+23*c[i+1][1]+c[i+2][1])/48)] if i < len(c)-2 else [])]
+def _b_along(curve, ends) = _b_soft([(TANK_F-0.004, lerp(ends[0],curve[0][1],0.65))] + [(y,at(y,curve)) for y in TANK_AT] + [(TANK_R+0.004, lerp(ends[1],curve[-1][1],0.65))])
+_b_HALF = _b_along(TANK_HALF, (0,0))
+_b_LOW = _b_along(TANK_LOW, TANK_ENDS)
+_b_HIGH = _b_along(TANK_TOP, TANK_ENDS)
+def _b_wall(w, b, h) = _b_soft([(b+0.002,w*0.84),(b+0.011,w*0.91),(b+h*0.24,w*0.985),(b+h*0.44,w),(b+h*0.64,w*0.955),(b+h*0.84,w*0.79),(b+h*0.965,w*0.46)])
+def _b_x(y, z) = at(z, _b_wall(at(y,_b_HALF), at(y,_b_LOW), at(y,_b_HIGH)-at(y,_b_LOW)))
+def _b_lift(x, y, z, v, w, up) = (x+up/sqrt(1+v*v+w*w), y-up*v/sqrt(1+v*v+w*w), z-up*w/sqrt(1+v*v+w*w))
+def _b_skin(y, z, up) = _b_lift(_b_x(y,z), y, z, (_b_x(y+0.004,z)-_b_x(y-0.004,z))/0.008, (_b_x(y,z+0.004)-_b_x(y,z-0.004))/0.008, up)
+
+# One gold line that flows around the badge and the knee. What lies on a skin goes 8 mm into it: the low level takes out what is thinner.
+_b_tear = _b_flat(spline([(0.140,0.800),(0.098,0.829),(0.020,0.865),(-0.090,0.896),(-0.200,0.905),(-0.286,0.884),(-0.324,0.842),(-0.292,0.799),(-0.200,0.776),(-0.090,0.767),(0.030,0.765),(0.108,0.771)],5,closed=true))
+tank_line = _b_gold(pair(loft([[_b_skin(p[0],p[1],up) for p in inward(_b_tear,d)] for (d,up) in [(0,-0.008),(0,0.0026),(0.0045,0.0026),(0.0045,-0.008)]], closed=true)))
+
+# Knee pads: a round rim, and six ribs that run together toward the back.
+_b_pad = _b_flat(spline([(-0.0665,0.800),(-0.0775,0.848),(-0.0660,0.8650),(-0.0200,0.8535),(0.0450,0.8326),(0.0980,0.8113),(0.1115,0.7975),(0.1000,0.7825),(0.0300,0.7795),(-0.0500,0.7810)],4,closed=true))
+_b_UNDER = [(-0.0600,0.7860),(0.0300,0.7838),(0.1040,0.7875)]
+def _b_rib(s, v, up) = _b_skin(keys(s,[(0,_b_UNDER[0][0]),(1,_b_UNDER[2][0])],ease="linear")*(1-v)+(-0.0745+0.18*s)*v, at(-0.0600+0.164*s,_b_UNDER)*(1-v)+(0.86-0.0324*s-0.0247*s*s)*v, up)
+knee_pads = pair(join(loft([[_b_skin(p[0],p[1],up) for p in inward(_b_pad,d)] for (d,up) in [(0,-0.002),(0,0.0030),(0.0012,0.0054),(0.0034,0.0064),(0.0058,0.0052),(0.0072,0.0005),(0.0072,-0.002)]], closed=true),
+ loft([[_b_rib(s,k/24,[0.0010,0.0040,0.0049,0.0040][k%4]) for k in range(25)] + [_b_rib(s,1,-0.002), _b_rib(s,0,-0.002)] for s in linspace(0,1,8)]))) | smooth(40) | mat("rubber_pad", color=(0.10,0.101,0.106), roughness=0.7)
+
+# A badge of our own: a compass in a black field.
+def _b_badge(p) = pair(p | rot(0,90,0) | move(0.1482,-0.205,0.841))
+def _b_star(r, q, n, z, h) = loft([[((r if i % 2 == 0 else q)*cos(pi*i/n), (r if i % 2 == 0 else q)*sin(pi*i/n), k) for i in range(2*n)] for k in (z-0.008,z)] + [[(0,0,h)]])
+tank_badge = chrome(_b_badge(revolve([(0.0205,-0.006),(0.0262,-0.006),(0.0262,0.0035),(0.0250,0.0052),(0.0228,0.0056),(0.0213,0.0046),(0.0205,0.0025),(0.0205,-0.006)], segs=30)))
+tank_badge_field = gloss(_b_badge(cyl(0.0215, 0.0085, segs=24, at=(0,0,-0.0021))))
+tank_badge_star = _b_badge(join(_b_star(0.0168,0.0046,4,0.0026,0.0058), _b_star(0.0095,0.0038,4,0.0026,0.0048) | rot(0,0,45))) | flat() | mat("line_paint", color=GOLD, metallic=0.5, roughness=0.3, clearcoat=1)
+
+def _b_lid(p) = p | rot(2,0,0) | move(0,-0.190,0.9565)
+tank_cap = chrome(_b_lid(revolve([(0,-0.008),(0.0370,-0.008),(0.0370,0.0012),(0.0355,0.0030),(0,0.0030)], segs=36)
+ + extrude2d([((0.0302 if i % 2 else 0.0288)*cos(2*pi*i/56), (0.0302 if i % 2 else 0.0288)*sin(2*pi*i/56)) for i in range(56)], 0.0025, 0.0105)
+ + revolve([(0,0.009),(0.0284,0.009),(0.0284,0.0112),(0.0262,0.0130),(0.0180,0.0132),(0.0168,0.0120),(0,0.0120)], segs=36)
+ + (cyl(0.0085, 0.0030, segs=24, at=(0,0,0.0130)) - box(0.0016,0.0085,0.02,at=(0,0,0.0140)))
+ + box(0.016,0.012,0.0085,at=(0,0.0330,0.0055)) + cyl(0.0042,0.024,axis=x,segs=12,at=(0,0.0385,0.0068)) + box(0.011,0.008,0.006,at=(0,-0.0320,0.0062))))
+
+# The seat: loops seen from above, d inside of its outline and k of its height, and a roll for each rib. Its nose goes around
+# the end of the tank.
+def _b_top(y) = at(y, [(0.15,0.7965),(0.45,0.7965),(0.62,0.8010),(0.79,0.8100)])
+def _b_base(y) = at(y, [(0.106,0.7500),(0.135,0.7440),(0.175,0.7350),(0.79,0.7350)])
+def _b_wide(y) = at(y, [(0.14,0.0975),(0.22,0.1085),(0.32,0.117),(0.45,0.1225),(0.62,0.1240),(0.79,0.1190)])
+def _b_turn(x, y, r, a, b, n) = [(x+r*cos(radians(t)), y+r*sin(radians(t))) for t in linspace(a,b,n)]
+def _b_half(d) = _b_turn(_b_wide(0.14)-0.034, 0.140, 0.034-d, -88, 0, 6) + [(_b_wide(y)-d, y) for y in linspace(0.170,0.725,10)] + _b_turn(_b_wide(0.75)-0.050, 0.741, 0.050-d, 0, 88, 8)
+def _b_lap(d, k, up=0) = [(p[0], p[1], _b_base(p[1])+(_b_top(p[1])-_b_base(p[1]))*k+up) for p in both(_b_half(d))]
+def _b_roll(y, w) = loft([[(x, y+0.0216*s*cos(radians(a)), _b_top(y)-0.0055+0.0098*s*sin(radians(a))) for a in linspace(0,180,10)] + [(x, y-0.0216*s, _b_top(y)-0.013), (x, y+0.0216*s, _b_top(y)-0.013)] for (x,s) in [(-w,0.45),(-w+0.005,0.76),(-w+0.016,0.99),(w-0.016,0.99),(w-0.005,0.76),(w,0.45)]])
+seat = leather(join(loft([_b_lap(d,k) for (d,k) in [(0.007,0),(0.002,0.08),(0,0.28),(0.001,0.55),(0.0045,0.75),(0.0100,0.90),(0.0170,0.975),(0.0240,1),(0.0290,0.985),(0.0325,0.90)]]), [_b_roll(y, _b_wide(y)-(0.0270 if y < 0.72 else 0.0300)) for y in linspace(0.1595,0.7385,15)]))
+def _b_cord(d, k, r, n) = tube([_b_lap(d,k)[i % 48] for i in range(50)], r=r, segs=n)
+seat_piping = join(_b_cord(0.0050,0.80,0.0026,6), _b_cord(0.0006,0.56,0.0015,4)) | smooth(40) | mat("seat_piping", color=(0.10,0.055,0.035), roughness=0.5)
+seat_trim = chrome(loft([_b_lap(d,0,up) for (d,up) in [(-0.0018,0.0018),(-0.0018,0.0090),(0.0060,0.0090),(0.0060,0.0018)]], closed=true))
+seat_pan = plastic(loft([[(p[0],p[1],z+at(p[1],[(0.11,0.030),(0.15,0.014),(0.25,0.002),(0.35,0),(0.62,0.003),(0.79,0.016)])) for p in both(_b_half(d))] for (d,z) in [(0.020,0.7010),(0.0095,0.7035)]] + [_b_lap(0.008,0,0.012)]))
+# A strap across it, on top of one of the rolls: places from the side to the middle, and the way out of the hide there.
+_b_STRAP = [(-0.0065,0.7395,1,0),(0,0.7520,1,0),(-0.0010,0.7688,1,0.05),(-0.0045,0.7811,0.93,0.37),(-0.0100,0.7904,0.74,0.67),(-0.0190,0.7958,0.35,0.94),(-0.0300,0.7977,0,1),(-0.0440,0.7991,0,1),(-0.0800,0.7998,0,1)]
+_b_WAY = [(_b_wide(0.449)+p[0],p[1],p[2],p[3]) for p in _b_STRAP]
+seat_strap = loft([[(p[0]+p[2]*up, 0.449+y, p[1]+p[3]*up) for (y,up) in [(-0.0165,-0.0045),(-0.0165,0.0020),(-0.0125,0.0041),(0.0125,0.0041),(0.0165,0.0020),(0.0165,-0.0045)]] for p in _b_WAY + [(-p[0],p[1],p[2],p[3]) for p in back(_b_WAY)]]) | smooth(40) | mat("seat_strap", color=(0.235,0.115,0.065), roughness=0.55)
+seat_buckles = chrome(pair(from_side(rect2d(0.0430,0.0250,at=(0.449,0.7610)) | fillet2d(0.005,segs=2) | cut2d(rect2d(0.0350,0.0160,at=(0.449,0.7610)) | fillet2d(0.003,segs=1)), 0.1190, 0.1294) + box(0.0095,0.0036,0.0200,at=(0.1254,0.449,0.7610))))
+_b_grab = spline([(0.106,0.440,0.699),(0.1265,0.494,0.727),(0.1405,0.545,0.756),(0.1430,0.640,0.769),(0.1400,0.745,0.777),(0.1180,0.815,0.784),(0.065,0.848,0.788),(0,0.855,0.789)],3)
+grab_rail = chrome(tube(span(_b_grab), r=0.0075, segs=12) + pair(tube([(0.045,0.806,0.729),(0.045,0.834,0.748),(0.045,0.852,0.787)], r=0.0055, segs=10)))
+
+# Side covers: a round edge, a gold line in the step up to a raised field, a star and three slots.
+_b_COVER = _b_flat(spline([(0.122,0.682),(0.250,0.683),(0.372,0.680),(0.401,0.667),(0.394,0.638),(0.349,0.566),(0.306,0.513),(0.272,0.490),(0.207,0.476),(0.171,0.483),(0.142,0.522),(0.114,0.588),(0.103,0.643),(0.105,0.669)],3,closed=true))
+def _b_edge(d, x, s=1) = [(x, 0.243+(p[0]-0.243)*s, 0.603+(p[1]-0.603)*s) for p in inward(_b_COVER,d)]
+def _b_slot(y, z, l, w, a) = [(y+s*l/2*cos(a)+w/2*cos(a+t), z+s*l/2*sin(a)+w/2*sin(a+t)) for (s,o) in [(1,0),(-1,pi)] for t in [o+pi*k/4 for k in (-2,-1,0,1,2)]]
+def _b_slots(w) = [_b_slot(0.305+0.0175*i, 0.6250, 0.040, w, radians(59)) for i in range(3)]
+side_covers = paint(pair(loft([_b_edge(d,x) for (d,x) in [(0.004,0.1140),(0,0.1146),(0,0.1190),(0.0010,0.1222),(0.0032,0.1241),(0.0062,0.1250),(0.0115,0.1254),(0.0132,0.1271),(0.0160,0.1280)]] + [_b_edge(0.0160,0.1296,0.60), _b_edge(0.0160,0.1302,0.25)]) - from_side(_b_slots(0.0075), 0.1190, 0.14)))
+cover_line = _b_gold(pair(loft([_b_edge(d,x) for (d,x) in [(0.0064,0.1180),(0.0064,0.1283),(0.0109,0.1289),(0.0109,0.1180)]], closed=true)))
+cover_slots = gloss(pair(from_side(_b_slots(0.0090), 0.1150, 0.1262)))
+cover_badge = _b_gold(pair(join(_b_star(0.0185,0.0050,4,0.0006,0.0042), _b_star(0.0105,0.0042,4,0.0006,0.0032) | rot(0,0,45), revolve([(0.0212,-0.008),(0.0242,-0.008),(0.0242,0.0016),(0.0212,0.0016),(0.0212,-0.008)],segs=24)) | rot(0,90,0) | move(0.1304,0.232,0.6130))) | flat()
+cover_knobs = chrome(pair((extrude2d([((0.0112 if i % 2 else 0.0102)*cos(2*pi*i/26), (0.0112 if i % 2 else 0.0102)*sin(2*pi*i/26)) for i in range(26)], 0, 0.0075) + revolve([(0,-0.008),(0.0135,-0.008),(0.0135,-0.0002),(0.0124,0.0012),(0,0.0012)],segs=18) + revolve([(0,0.007),(0.0096,0.007),(0.0096,0.0083),(0.0080,0.0094),(0,0.0098)],segs=18) - box(0.0020,0.0150,0.004,at=(0,0,0.0098))) | rot(0,90,0) | move(0.1296,0.1430,0.6460)))
+
+# What holds them: two tabs that hang from the rail, and a peg on the tube of the cradle.
+cover_mounts = gloss(pair(join(box(0.012,0.024,0.034,at=[(0.1105,0.170,0.6830),(0.1115,0.340,0.6830)]) | bevel(all,0.002), cyl(0.0080,0.046,axis=x,segs=14,at=(0.0950,0.2150,0.5450)))))
+
+# Mudguards. g is the radius of their middle, half of the width of their arc, its depth, and the axle. a goes around the
+# axle, f from side to side in radians, and up is over the sheet.
+_b_F = (GUARD_F[0]+0.0013, 0.0660, 0.036, FRONT, FRONT_R)
+_b_R = (GUARD_R[0]+0.0013, 0.0860, 0.050, REAR, REAR_R)
+def _b_n(g, f) = sqrt((g[2]*sin(f))**2+(g[1]*cos(f))**2)
+def _b_r(g, f, up) = g[0]-g[2]*(1-cos(f))+up*g[1]*cos(f)/_b_n(g,f)
+def _b_on(g, a, f, up=0) = (g[1]*sin(f)+up*g[2]*sin(f)/_b_n(g,f), g[3]+_b_r(g,f,up)*cos(radians(a)), g[4]+_b_r(g,f,up)*sin(radians(a)))
+def _b_narrow(d) = at(d, [(0,0.66),(0.5,0.78),(1.5,0.88),(3.2,0.95),(5.5,0.985),(8.5,1)])
+def _b_around(a, b) = [a+d for d in (0,0.5,1.5,3.2,5.5,8.5)] + linspace(a+15,b-15,11) + [b-d for d in (8.5,5.5,3.2,1.5,0.5,0)]
+def _b_shell(g, a, b) = sheet(rows=[[_b_on(g,t,1.33*v*_b_narrow(min(t-a,b-t))) for t in _b_around(a,b)] for v in (-1,-0.82,-0.62,-0.41,-0.22)]
+ + [[_b_on(g,t,x/g[1],up*at(min(t-a,b-t),[(1.5,0),(8.5,1)])) for t in _b_around(a,b)] for (x,up) in [(-0.0085,0),(-0.0055,0.0028),(0,0.0042),(0.0055,0.0028),(0.0085,0)]]
+ + [[_b_on(g,t,1.33*v*_b_narrow(min(t-a,b-t))) for t in _b_around(a,b)] for v in (0.22,0.41,0.62,0.82,1)], t=0.0026)
+def _b_rim(g, a, b) = [_b_on(g,t,1.33*_b_narrow(min(t-a,b-t))) for t in _b_around(a,b)] + [_b_on(g,b,1.33*0.66*v) for v in (0.75,0.4,0,-0.4,-0.75)] + [_b_on(g,t,-1.33*_b_narrow(min(t-a,b-t))) for t in back(_b_around(a,b))] + [_b_on(g,a,1.33*0.66*v) for v in (-0.75,-0.4,0,0.4,0.75)]
+def _b_guard(g, a, b) = join(_b_shell(g,a,b), tube([(_b_rim(g,a,b)+_b_rim(g,a,b))[i] for i in range(len(_b_rim(g,a,b))+2)], r=0.0032, segs=6))
+# A tube that crosses over a mudguard and goes down to a place on each side.
+def _b_stay(g, a, feet, r, segs=8) = tube(feet + [_b_on(g,a,f,0.0012) for f in linspace(1.25,-1.25,11)] + [(-p[0],p[1],p[2]) for p in back(feet)], r=r, segs=segs)
+fork_guard = chrome(_b_guard(_b_F, GUARD_F[1], GUARD_F[2]))
+fork_guard_braces = chrome(join(_b_stay(_b_F, 65, [spot(LEG-0.0235,0,0.258), spot(0.0690,0,0.262), spot(0.0660,0,0.284), spot(0.0650,0,0.306)], 0.0045), _b_stay(_b_F, 37, [spot(LEG-0.023,0,0.190), (0.0730,_b_on(_b_F,37,1.3)[1]-0.006,_b_on(_b_F,37,1.3)[2]-0.006)], 0.0040)))
+guard = chrome(_b_guard(_b_R, GUARD_R[1], GUARD_R[2]))
+def _b_arc(x, r, a) = (x, REAR+r*cos(radians(a)), REAR_R+r*sin(radians(a)))
+guard_braces = chrome(_b_stay(_b_R, 40, [(0.1095,RAIL[3][1]+0.012,RAIL[3][2]+0.0015), _b_arc(0.0985,0.338,70)] + [_b_arc(0.0965,0.338,a) for a in (64,58,52,46.5)] + [_b_arc(0.0905,0.333,42)], 0.0056, 10))
+# What holds the rear one: a cast hanger from the tube between the rails, and two straps on the loop where they end.
+_b_HANG = (STAY[2][1]-0.010,STAY[2][2])
+_b_SHEET = _b_arc(0, GUARD_R[0]-0.003, 122.5)
+_b_LOOP = RAIL[len(RAIL)-1]
+def _b_oval(y, z, a, l, w) = [(w*cos(t), y+cos(radians(a))*l*sin(t), z+sin(radians(a))*l*sin(t)) for t in [pi*i/7 for i in range(14)]]
+guard_bracket = gloss(join(loft([_b_oval(lerp(_b_HANG[0],_b_SHEET[1],t), lerp(_b_HANG[1],_b_SHEET[2],t), a, l, w) for t,a,l,w in [(0,45,0.0120,0.021),(0.26,43,0.0085,0.015),(0.58,40,0.0095,0.015),(0.81,36,0.0180,0.022),(0.95,33,0.0300,0.031),(1,33,0.0310,0.032)]]), cyl(0.0165,0.058,axis=x,segs=16,at=(0,_b_HANG[0],_b_HANG[1])),
+ pair(slab([(_b_LOOP[1]+y,_b_LOOP[2]+z) for y,z in [(-0.0145,0.003),(0.014,0.003),(0.008,-0.036)]] + [(p[1],p[2]) for a in (73.5,80) for p in [_b_arc(0,GUARD_R[0]-0.003,a)]] + [(_b_LOOP[1]-0.019,_b_LOOP[2]-0.036)] | fillet2d(0.004,segs=2), 0.0160, 0.0215, 0.001)), cyl(0.0175,0.050,axis=x,segs=16,at=(0,_b_LOOP[1]-0.001,_b_LOOP[2]))))
+guard_bolts = chrome(pair(bolts(0.0048, 0.0215, [(_b_LOOP[1]-0.003,_b_LOOP[2]-0.027),(_b_LOOP[1]-0.012,_b_LOOP[2]-0.052)])))

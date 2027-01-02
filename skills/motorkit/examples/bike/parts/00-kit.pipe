@@ -1,0 +1,78 @@
+# Ready made pieces, the same file in every vehicle. Meters, Z up, the nose toward -Y and the left side at +X.
+# 1 is coarse and quick, 2 is right and 3 is for a picture.
+Q = 2
+ROUND = 16 + 16*Q
+
+# A plate or a cutter from an outline as it is seen from the side (y,z), from the front (x,z) or from above (x,y).
+def from_side(pts, x0, x1) = extrude2d(pts, x0, x1) | rot(90,0,90)
+def from_front(pts, y0, y1) = extrude2d(pts, -y1, -y0) | rot(90,0,0)
+def from_above(pts, z0, z1) = extrude2d(pts, z0, z1)
+# A list from its end, an outline with its other half, a part with its other side, and that other side alone.
+def back(pts) = [pts[len(pts)-1-i] for i in range(len(pts))]
+def both(half) = half + [(-p[0],p[1]) for p in back(half)]
+def sides(pts) = pts | union2d([(-p[0],p[1]) for p in back(pts)])
+def pair(p) = p | mirror("x")
+def other(p) = p | scale(-1,1,1)
+# A groove along an outline, inside of it.
+def line(pts, wide) = pts | cut2d(pts | offset2d(-wide))
+# The value of a curve [(y,value),...] at a place.
+def at(y, curve) = keys(y, curve, ease="linear")
+# Every place that one of these curves has, in order: a skin needs a section at each of them.
+def _once(all) = [all[i] for i in range(len(all)) if len([1 for j in range(i) if abs(all[j]-all[i]) < 0.0005]) == 0]
+def places(curves) = [v for all in [_once([p[0] for c in curves for p in c])] for i in range(len(all)) for v in all if len([1 for w in all if w < v]) == i]
+# A section from its left half, which goes from the middle of the bottom (x = 0) out and up to the middle of the top, and a
+# line for a tube from its left half, which ends in the middle: a handlebar, a rail, a loop of the frame.
+def ring(half) = half + [(-p[0],p[1],p[2]) for p in back(half)[1:len(half)-1]]
+def span(half) = half + [(-p[0],p[1],p[2]) for p in back(half)[1:len(half)]]
+# Points of an arc from a to b degrees, and the line around a few circles (y,z,radius) that are listed against the clock.
+def arc(x, y, r, a, b, n=8) = [(x+r*cos(radians(t)), y+r*sin(radians(t))) for t in linspace(a,b,n)]
+def _around_edge(a, b) = atan2(b[1]-a[1],b[0]-a[0]) - acos((a[2]-b[2])/sqrt((b[0]-a[0])**2+(b[1]-a[1])**2))
+def around(c, n=6) = [q for i in range(len(c)) for s in [_around_edge(c[i-1],c[i])] for q in arc(c[i][0], c[i][1], c[i][2], degrees(s), degrees(s+(_around_edge(c[i],c[(i+1)%len(c)])-s+4*pi)%(2*pi)), n)]
+# A closed outline moved inward by d with the same points, so that rings along an edge are a loft.
+def _outline_area(p) = sum([p[i-1][0]*p[i][1]-p[i][0]*p[i-1][1] for i in range(len(p))])
+def inward(p, d) = [(p[i][0]-s*(b[1]-a[1])/sqrt((b[0]-a[0])**2+(b[1]-a[1])**2), p[i][1]+s*(b[0]-a[0])/sqrt((b[0]-a[0])**2+(b[1]-a[1])**2)) for s in [d if _outline_area(p) > 0 else -d] for i in range(len(p)) for a in [p[i-1]] for b in [p[(i+1)%len(p)]]]
+
+# A smooth shell through a few rows of points, all with as many: a fairing, a fender, a cover.
+def flip(rows) = [[rows[i][j] for i in range(len(rows))] for j in range(len(rows[0]))]
+def weave(rows, n=3) = flip([spline(c, n) for c in flip([spline(r, n) for r in rows])])
+def panel(rows, t=0.004, n=3) = sheet(rows=weave(rows, n), t=t) | smooth(50)
+# What is made along Z goes to a and looks at b. A plate with its edges broken by b, and what turns around an axis along X, from
+# its profile (radius,x). Thin tubes have few sides, and soft() makes them round again.
+def aim(p, a, b) = p | rot(degrees(acos((b[2]-a[2])/sqrt((b[0]-a[0])**2+(b[1]-a[1])**2+(b[2]-a[2])**2))),0,0) | rot(0,0,degrees(atan2(b[0]-a[0],a[1]-b[1]))) | move(a[0],a[1],a[2])
+def slab(pts, x0, x1, b=0.0015, s=1) = extrude2d(pts, x0, x1) | bevel(rim, b, segs=s) | rot(90,0,90)
+def lathe(pts, y, z, s=ROUND) = revolve(pts, segs=s) | rot(0,90,0) | move(0,y,z)
+def soft(p) = p | smooth(65)
+# A bent tube, a coil between two points with the same x, the head of a bolt that looks up, and some at (y,z) that look at +X.
+def bar(pts, r, n=6) = tube(spline(pts, n), r=r, segs=8+4*Q)
+def coil(a, b, r, wire, turns) = tube([(r*cos(pi*i/6), r*sin(pi*i/6), sqrt((b[1]-a[1])**2+(b[2]-a[2])**2)*i/(12*turns)) for i in range(12*turns+1)], r=wire, segs=6) | rot(-degrees(atan2(b[1]-a[1], b[2]-a[2])),0,0) | move(a[0],a[1],a[2])
+def bolt(r) = polygon(6, r, r*0.9) | add(cyl(r*1.25, r*0.3, segs=12, at=(0,0,-r*0.4)))
+def bolts(r, x, pts) = join([polygon(6,r,1.1*r) | rot(0,90,0) | move(x+0.35*r,p[0],p[1]) for p in pts])
+# A chain around two sprockets, from their centers (y,z) and radii, the one in front first: its steel plates, which are wide
+# around each pin, and the links between them. A link is 16 mm.
+def _chain_way(s, c, d, r, q, f, b, t) = (c[0]+r*cos(f+b)+s*sin(f+b), c[1]+r*sin(f+b)-s*cos(f+b), f+b-pi/2) if s < t else ((d[0]+q*cos(f+b-(s-t)/q), d[1]+q*sin(f+b-(s-t)/q), f+b-(s-t)/q-pi/2) if s < t+2*b*q else ((d[0]+q*cos(f-b)+(s-t-2*b*q)*sin(f-b), d[1]+q*sin(f-b)-(s-t-2*b*q)*cos(f-b), f-b-pi/2) if s < 2*t+2*b*q else (c[0]+r*cos(f-b-(s-2*t-2*b*q)/r), c[1]+r*sin(f-b-(s-2*t-2*b*q)/r), f-b-(s-2*t-2*b*q)/r-pi/2)))
+def _chain_put(link, o, x, c, d, r, q, f, b, t, all, n) = join([link | rot(degrees(p[2]),0,0) | move(x,p[0],p[1]) for i in range(n) for p in [_chain_way(all*(i+o)/n, c, d, r, q, f, b, t)]])
+def _chain_all(link, o, x, c, d, r, q, f, b, t) = _chain_put(link, o, x, c, d, r, q, f, b, t, 2*t+2*b*q+(2*pi-2*b)*r, round((2*t+2*b*q+(2*pi-2*b)*r)/0.032))
+def _chain_run(link, o, x, c, d, r, q) = _chain_all(link, o, x, c, d, r, q, atan2(d[1]-c[1],d[0]-c[0]), acos((r-q)/sqrt((d[0]-c[0])**2+(d[1]-c[1])**2)), sqrt((d[0]-c[0])**2+(d[1]-c[1])**2-(r-q)**2))
+_chain_plates = from_side(arc(-0.008,0,0.0058,100,260,4) + [(0,-0.0040)] + arc(0.008,0,0.0058,-80,80,4) + [(0,0.0040)], -0.0100, 0.0100)
+def chain(x, c, d, r, q) = _chain_run(_chain_plates, 0, x, c, d, r, q)
+def chain_links(x, c, d, r, q) = _chain_run(box(0.0150,0.0170,0.0098), 0.5, x, c, d, r, q)
+
+# Materials. What has a coat is paint and what has an emission is a lamp: the game gets each one apart by its name. PAINT and
+# HIDE are on the page of each vehicle, and a second paint needs a color and a name of its own.
+def paint(p, color=PAINT, name="body_paint") = p | smooth(30) | mat(name, color=color, metallic=0.3, roughness=0.38, clearcoat=1)
+def rubber(p) = p | smooth(40) | mat("rubber", color=(0.055,0.056,0.06), roughness=0.85)
+def plastic(p) = p | smooth(30) | mat("plastic_black", color=(0.085,0.088,0.095), roughness=0.55)
+def gloss(p) = p | smooth(30) | mat("gloss_black", color=(0.03,0.032,0.036), roughness=0.12)
+def metal(p) = p | smooth(30) | mat("metal", color=(0.62,0.64,0.67), metallic=0.9, roughness=0.3)
+def dark_metal(p) = p | smooth(30) | mat("metal_dark", color=(0.28,0.29,0.31), metallic=0.8, roughness=0.42)
+def alloy(p) = p | smooth(35) | mat("alloy", color=(0.66,0.67,0.69), metallic=0.85, roughness=0.28)
+def polished(p) = p | smooth(35) | mat("alloy_polished", color=(0.79,0.81,0.84), metallic=0.95, roughness=0.14)
+def chrome(p) = p | smooth(30) | mat("chrome", color=(0.86,0.87,0.89), metallic=1, roughness=0.08)
+def leather(p, color=HIDE) = p | smooth(40) | mat("seat_hide", color=color, roughness=0.6)
+def cloth(p) = p | smooth(40) | mat("cloth", color=(0.115,0.118,0.128), roughness=0.95)
+def window(p) = p | smooth(30) | mat("window_glass", color=(0.09,0.11,0.12), alpha=0.5, roughness=0.03)
+def clear(p) = p | smooth(30) | mat("lens_clear", color=(0.80,0.85,0.88), alpha=0.16, roughness=0.03)
+def red_lens(p) = p | smooth(30) | mat("lens_red", color=(0.62,0.02,0.03), alpha=0.62, roughness=0.04)
+def white_lamp(p, name="head_light") = p | smooth(40) | mat(name, color=(0.95,0.97,1.0), emissive=(1.0,0.97,0.9), emission=3, roughness=0.15)
+def red_lamp(p, name="tail_light", power=0.7) = p | smooth(40) | mat(name, color=(0.55,0.01,0.01), emissive=(1,0.012,0.03), emission=power, roughness=0.4)
+def amber_lamp(p, name="indicator") = p | smooth(40) | mat(name, color=(0.95,0.52,0.05), emissive=(1,0.45,0.03), emission=1.4, roughness=0.3)

@@ -1,0 +1,46 @@
+# What fills the openings of the skin, and what hangs from it.
+
+# The inside of an opening: its walls and its back. The one of a lamp follows the skin and the one of an intake is flat.
+def bowl(pts, y0, y1, deep) = from_front(line(pts | offset2d(0.003), 0.006), y0, y1) * (hull(0.001) - hull(deep)) + from_front(pts | offset2d(0.003), y0, y1) * (hull(deep-0.006,1) - hull(deep,1))
+def pocket(pts, deep) = (ahead(line(pts | offset2d(0.003), 0.006), deep) + from_front(pts | offset2d(0.003), NOSE+deep-0.009, NOSE+deep-0.001)) * hull(0.001)
+# Heights for the slats of an intake, as far apart as `step` from its bottom to its top.
+def slats(pts, step) = [z for a,b in [(min([p[1] for p in pts]),max([p[1] for p in pts]))] for z in linspace(a+0.75*step, b-0.75*step, round((b-a)/step-0.5))]
+
+# Head lamps: a dark housing, two projectors, a strip of light and the lens on top.
+head_housing = gloss(pair(bowl(HEAD_LAMP, NOSE-0.2, NOSE+0.36, 0.075)))
+head_lens = clear(pair((hull(0.002) - hull(0.006)) * ahead(HEAD_LAMP, 0.36)))
+head_bowls = chrome(pair(pipe(0.030, 0.025, 0.036, axis=y, segs=ROUND, at=[(p[0],NOSE+p[1],p[2]) for p in EYES])))
+_dome = revolve([(0,0.018),(0.012,0.0155),(0.020,0.010),(0.0255,0),(0,0)], segs=ROUND) | rot(90,0,0)
+head_light = white_lamp(pair(join([_dome | move(p[0], NOSE+p[1]-0.006, p[2]) for p in EYES])))
+day_light = white_lamp(pair((hull(0.030) - hull(0.040)) * ahead(DAY_LIGHT, 0.36)), "day_light")
+
+# The nose: intakes with something inside, a splitter and a plate.
+mouth_box = plastic(pocket(MOUTH, 0.15))
+mouth_slats = gloss((box(2, 0.022, 0.007, at=[(0,NOSE+0.035,z) for z in slats(MOUTH,0.0233)]) + box(0.006, 0.018, 1, at=[(0.08*i,NOSE+0.035,0.5) for i in range(-9,10)])) * ahead(MOUTH, 0.18) * hull(0.012))
+radiator = metal(box(2, 0.01, 2, at=(0,NOSE+0.135,0)) * ahead(MOUTH | offset2d(-0.006), 0.18))
+ducts = plastic(pair(pocket(DUCT, 0.22)))
+# The splitter ends before the tire.
+_CHIN = FRONT-WHEEL-0.07
+splitter = plastic((hull(-0.020) - hull(0.03)) * box(2.2, _CHIN-NOSE+0.18, 0.030, z0=LOW-0.012, at=(0,(_CHIN+NOSE-0.18)/2,0)))
+skirts = plastic((hull(-0.010) - hull(0.03)) * box(2.2, REAR-FRONT-2*WHEEL-0.18, 0.075, z0=LOW-0.010, at=(0,(FRONT+REAR)/2,0)))
+
+# The tail: a bar of light from side to side, a diffuser with fins, a plate and two pipes.
+tail_housing = gloss(bowl(TAIL_LAMP, TAIL-0.52, TAIL+0.2, 0.045))
+tail_lens = red_lens((hull(0.002) - hull(0.006)) * behind(TAIL_LAMP, 0.52))
+tail_light = red_lamp((hull(0.022) - hull(0.030)) * behind(TAIL_BAR, 0.52))
+def row(list) = (hull(0.022) - hull(0.030)) * box(0.036, 0.8, 0.020, at=[(s*x,TAIL-0.17,BRAKES[0]) for s in (-1,1) for x in list])
+brake_light = red_lamp(row(linspace(BRAKES[1],BRAKES[2],7)), "brake_light", 1.5)
+reverse_light = white_lamp(row([BRAKES[1]-0.14,BRAKES[1]-0.08]), "reverse_light")
+diffuser = plastic((hull(0.010) - hull(0.04)) * behind(DIFFUSER | offset2d(0.003), 0.17) + (box(0.008, 0.20, 1, at=[(0.18*i,TAIL-0.05,0.5) for i in range(-2,3)]) * behind(DIFFUSER, 0.22) * hull(-0.006)))
+pipes = chrome(pipe(0.043, 0.037, 0.16, axis=y, segs=ROUND, at=[(s*PIPE[0],TAIL-0.045,PIPE[1]) for s in (-1,1)]))
+plate_wells = plastic(box(0.394, 0.012, 0.130, at=(0,TAIL-0.002,PLATE_R)))
+plates = join(box(0.36, 0.008, 0.105, at=(0,TAIL+0.006,PLATE_R)), box(0.36, 0.008, 0.095, at=(0,NOSE-0.020,PLATE_F))) | bevel(all, 0.003) | smooth(30) | mat("plate", color=(0.90,0.90,0.87), roughness=0.45)
+plate_text = (text3d("MOTOR 1", size=0.058, depth=0.003) | rot(90,0,180) | move(0,TAIL+0.010,PLATE_R)) + (text3d("MOTOR 1", size=0.052, depth=0.003) | rot(90,0,0) | move(0,NOSE-0.024,PLATE_F)) | mat("plate_ink", color=(0.06,0.07,0.09), roughness=0.5)
+
+# Small things that the eye misses when they are not there. A handle is a bar on two feet, over the bottom of its hollow.
+handles = gloss(pair(join((hull(0.002) - hull(0.010)) * from_side(slot2d(0.175, 0.024, at=(HANDLE[0],HANDLE[1]+0.004)), 0.5, 1.1), (hull(0.006) - hull(0.026)) * box(0.6, 0.018, 0.016, at=[(0.8,HANDLE[0]+d,HANDLE[1]+0.004) for d in (-0.065,0.065)]))))
+cowl = plastic((hull(-0.005) + cabin(-0.005) - hull(0.012) - cabin(0.012)) * from_above(both([(0.650,COWL-0.150),(0.700,COWL-0.075),(0.690,COWL+0.070)]), BELT-0.02, 3) - windows(0.004))
+wipers = plastic((cabin(-0.011) - cabin(0.005)) * from_above([[(x,COWL+0.080),(x+0.010,COWL+0.063),(x+0.53,COWL+0.155),(x+0.525,COWL+0.168)] for x in (-0.50,0.03)], BELT+0.05, BELT+0.40))
+# Below: a black floor from bumper to bumper, and the inside of each well.
+liners = plastic((wells(0.0005) - wells(0.007)) * hull(0.012))
+belly = plastic((hull(-0.002) - hull(0.004)) * box(1.56, TAIL-NOSE-0.5, 0.05, z0=LOW-0.020, at=(0,(NOSE+TAIL)/2-0.02,0)) - wells(0.001))

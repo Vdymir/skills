@@ -1,0 +1,20 @@
+# The exhaust: a pipe on each side with a clamp of fins at the head, and a muffler that hangs from the plate of the peg.
+_from = MUFFLER[0]
+_to = MUFFLER[1]
+_LONG = sqrt((_to[0]-_from[0])**2+(_to[1]-_from[1])**2+(_to[2]-_from[2])**2)
+def _e_lay(u) = (_from[0]+(_to[0]-_from[0])*u/_LONG, _from[1]+(_to[1]-_from[1])*u/_LONG, _from[2]+(_to[2]-_from[2])*u/_LONG)
+_balance = tube([(-0.172,0.272,0.2062),(0.172,0.272,0.2062)], r=0.0150, segs=20) + cyl(0.0185,0.012,axis=x,segs=20,at=[(-0.060,0.272,0.2062),(0.060,0.272,0.2062)])
+_bends = resample(PIPE, segs=50, smooth=0.5)
+exhaust_pipes = chrome(join(pair(tube([_bends[i] for i in range(36)] + [_bends[36+2*i] for i in range(8)], r=PIPE_R, segs=20)), _balance))
+_fins = [(0.0200,-0.004),(0.0320,-0.004),(0.0320,0.002),(0.0265,0.003)]
+def _e_ring_at(z) = [(0.0265,z),(0.0375,z+0.0006),(0.0375,z+0.0028),(0.0265,z+0.0034)]
+_collar = revolve(_fins + _e_ring_at(0.0065) + _e_ring_at(0.0140) + _e_ring_at(0.0215) + [(0.0265,0.0310),(0.0245,0.0330),(0.0200,0.0330),(0.0200,-0.004)], segs=26)
+exhaust_collars = alloy(pair(aim(join(_collar, box(0.018,0.012,0.022,at=(0,0.040,0.016)) | bevel(all,0.002)), (0.0705,-0.2145,0.6012), (0.0765,-0.2480,0.6020))))
+# Along the muffler: a sleeve, one long and slender swelling, and a tapered end with a fine lip, which is hollow.
+_SWELL = spline([(0.0250,0.006),(0.0264,0.030),(0.0312,0.066),(0.0368,0.108),(0.0410,0.158),(0.0428,0.214),(0.0430,0.280),(0.0422,0.345),(0.0398,0.405),(0.0358,0.458),(0.0312,0.505),(0.0277,0.540),(0.0262,0.564)], 2)
+_can = revolve([(0.0205,-0.030),(0.0245,-0.030),(0.0250,-0.028)] + [(p[0]*MUFFLER_R/0.043,p[1]) for p in _SWELL] + [(0.0262,_LONG-0.0100),(0.0272,_LONG-0.0085),(0.0281,_LONG-0.0050),(0.0278,_LONG-0.0015),(0.0264,_LONG),(0.0247,_LONG-0.0010),(0.0236,_LONG-0.0050),(0.0234,0.480),(0.0205,0.478),(0.0205,-0.030)], segs=32)
+exhaust_mufflers = chrome(pair(aim(_can, _from, _to)))
+exhaust_insides = plastic(pair(aim(revolve([(0,0.484),(0.0240,0.484),(0.0240,_LONG-0.012),(0.0226,_LONG-0.011),(0.0222,0.490),(0,0.490)], segs=24), _from, _to)))
+_band = revolve([(0.0240,-0.016),(0.0275,-0.016),(0.0275,-0.003),(0.0240,-0.003),(0.0240,-0.016)], segs=28) + (box(0.014,0.014,0.011,at=(0,0.0305,-0.0095)) | bevel(all,0.0015)) + cyl(0.0035,0.024,axis=x,segs=8,at=(0,0.0325,-0.0095))
+# Made upright, so the ears of the clamps look up when they lie along -Y.
+exhaust_hangers = metal(join(pair(aim(_band, _from, _to)), pair(slab([(0.411,0.304),(0.417,0.314),(0.431,0.314),(0.437,0.304),(0.444,0.222),(0.404,0.217)] | fillet2d(0.005,segs=2), PEG[0]-0.002, PEG[0]+0.004, 0.0008))))

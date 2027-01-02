@@ -1,0 +1,13 @@
+# Pieces that two files of this motorcycle use.
+# A place at the radius r and a degrees, and a bolt and a nut that look at +X.
+def polar(r, a) = (r*cos(radians(a)), r*sin(radians(a)))
+def side_bolt(r, x, y, z) = bolt(r) | rot(0,90,0) | move(x,y,z)
+def side_hex(r, x, y, z) = polygon(6,r,r) | rot(0,90,0) | move(x,y,z)
+
+# A caliper around a disc of radius r in the plane x = m, from the angle a to b: 0 is over the axle and 90 is behind it. Pads fill what is left.
+def sector(q, r, a, b, n=8) = [(r*sin(radians(t)),r*cos(radians(t))) for t in linspace(a,b,n)] + [(q*sin(radians(t)),q*cos(radians(t))) for t in linspace(b,a,n)]
+def over_axle(r, a) = (r*sin(radians(a)), r*cos(radians(a)))
+def jaws(r, m, a, b, pots) = (from_side([sector(r-0.037,r+0.0145,a,b)] | union2d([circle2d(0.0245,at=over_axle(r-0.0215,c),segs=18) for c in pots]) | fillet2d(0.006,segs=2), m-0.027, m+0.027) | bevel(all,0.003)) - from_side(sector(0.02,r+0.0035,a-25,b+25,14), m-0.0062, m+0.0062) - from_side(sector(r-0.07,r+0.03,(a+b)/2-10,(a+b)/2+10,4), m-0.0115, m+0.0115)
+def pots(r, m, s, places) = join([cyl(s,0.0115,axis="x",segs=20,at=(m+0.0285,p[0],p[1])) | bevel(all,0.0018) for t in places for p in [over_axle(r-0.020,t)]])
+def pads(r, m, a, b) = pair(from_side(sector(r-0.027,r+0.0005,a+7,b-7,6), 0.0036, 0.0098)) | move(m,0,0)
+def caliper_gold(p) = p | smooth(30) | mat("caliper", color=(0.55,0.42,0.20), metallic=0.85, roughness=0.35)

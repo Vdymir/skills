@@ -1,0 +1,98 @@
+# What the parts of this motorcycle share: its sizes, the line of the fork, the skin of the tank and the places where two
+# parts meet. Lines and places are of the left side, x > 0, and the other one is their mirror.
+# Each wheel: its axle along Y, the radius and the width of its tire, and its rim. 0.229 is 18 inches, and 0.217 is 17.
+FRONT = -0.72
+FRONT_R = 0.325
+FRONT_W = 0.11
+FRONT_RIM = 0.229
+REAR = 0.72
+REAR_R = 0.315
+REAR_W = 0.15
+REAR_RIM = 0.217
+
+# The fork. Its legs go through the front axle and the steering line is OFFSET behind them, and both lean back by RAKE.
+RAKE = 25
+OFFSET = 0.045
+SINE = sin(radians(RAKE))
+COSINE = cos(radians(RAKE))
+LEG = 0.105
+# Model the fork upright, with the axle at the origin, its legs at y = 0 and the steering line at y = OFFSET. Then lean() puts
+# it in its place, and spot() does the same with one point.
+def lean(p) = p | rot(-RAKE,0,0) | move(0,FRONT,FRONT_R)
+def spot(x, y, z) = (x, FRONT+y*COSINE+z*SINE, FRONT_R-y*SINE+z*COSINE)
+# Heights along the legs: the lower clamp, the upper one and the caps.
+CLAMP_LOW = 0.505
+CLAMP_TOP = 0.690
+CAP = 0.712
+
+# The bars, 1.06 over the ground, the clocks that look at the rider 40 degrees up, and the mirrors.
+BAR_R = 0.011
+BAR = [(0,-0.405,1.000),(0.055,-0.405,1.000),(0.105,-0.408,1.018),(0.165,-0.405,1.050),(0.225,-0.388,1.060),(0.385,-0.335,1.056)]
+CLOCK = (0.049,-0.482,1.022)
+MIRROR = (0.350,-0.395,1.120)
+# The middle of the face of the head lamp, and the one of the front indicators.
+LAMP = (0,-0.655,0.845)
+WINK = (0.178,-0.545,0.815)
+
+# The engine. Its cylinders lean ahead: model them upright with the crank at the origin and tilt() them.
+CRANK = (0,-0.070,0.300)
+LEAN = 8
+def tilt(p) = p | rot(LEAN,0,0) | move(0,CRANK[1],CRANK[2])
+def tilted(x, y, z) = (x, CRANK[1]+y*cos(radians(LEAN))-z*sin(radians(LEAN)), CRANK[2]+y*sin(radians(LEAN))+z*cos(radians(LEAN)))
+BORE = 0.066
+# Half of the width and of the depth of its fins.
+FIN = (0.142,0.098)
+
+# The frame, as the lines in the middle of its tubes.
+BACKBONE = [(0,-0.405,0.880),(0,-0.30,0.845),(0,-0.10,0.815),(0,0.06,0.775),(0,0.165,0.708)]
+BACKBONE_R = 0.021
+CRADLE = [(0.022,-0.432,0.836),(0.030,-0.382,0.719),(0.040,-0.335,0.570),(0.058,-0.285,0.440),(0.080,-0.250,0.300),(0.094,-0.215,0.205),(0.096,-0.140,0.168),(0.096,0.060,0.168),(0.085,0.160,0.180),(0.066,0.222,0.250),(0.062,0.235,0.350),(0.066,0.228,0.480),(0.085,0.205,0.620),(0.100,0.190,0.700)]
+CRADLE_R = 0.0145
+RAIL = [(0.060,0.090,0.742),(0.098,0.185,0.704),(0.110,0.400,0.700),(0.110,0.620,0.707),(0.098,0.745,0.722),(0.060,0.800,0.728),(0,0.815,0.730)]
+RAIL_R = 0.0125
+STAY = [(0.068,0.236,0.400),(0.085,0.330,0.520),(0.106,0.480,0.690)]
+STAY_R = 0.011
+
+# The arm, its two shocks and the chain. A wider tire moves out the chain, and with it the arm and all that is outside of it.
+PIVOT = (0,0.230,0.350)
+CHAIN_X = REAR_W/2+0.017
+ARM_X = CHAIN_X+0.032
+SHOCK_LOW = (ARM_X+0.024,REAR-0.065,REAR_R+0.037)
+SHOCK_TOP = (ARM_X+0.024,0.575,0.690)
+SPROCKET_F = (0.130,0.345)
+SPROCKET_F_R = 0.043
+SPROCKET_R = (REAR,REAR_R)
+SPROCKET_R_R = 0.105
+PEG = (ARM_X+0.031,0.155,0.325)
+
+# The exhaust: a pipe on each side, which ends where its muffler starts.
+MUFFLER = [(ARM_X+0.068,0.350,0.216),(ARM_X+0.081,0.930,0.285)]
+MUFFLER_R = 0.043
+PIPE = [(0.066,-0.190,0.600),(0.076,-0.246,0.602),(0.093,-0.302,0.566),(0.106,-0.330,0.480),(0.116,-0.326,0.370),(0.128,-0.282,0.265),(0.140,-0.200,0.202),(0.150,-0.080,0.188),(0.160,0.100,0.192),(ARM_X+0.052,0.250,0.204),MUFFLER[0]]
+PIPE_R = 0.021
+
+# The paint of this motorcycle, its second color and its seat.
+PAINT = (0.012,0.185,0.105)
+GOLD = (0.83,0.60,0.24)
+HIDE = (0.33,0.17,0.10)
+
+# The tank as lines to read from above and from the side. `t` is how far inside of its skin a layer is.
+TANK_HALF = [(-0.375,0.060),(-0.350,0.100),(-0.290,0.136),(-0.190,0.151),(-0.070,0.144),(0.030,0.120),(0.110,0.095),(0.165,0.080)]
+TANK_TOP = [(-0.375,0.868),(-0.350,0.900),(-0.290,0.939),(-0.190,0.960),(-0.070,0.947),(0.030,0.908),(0.110,0.861),(0.165,0.826)]
+TANK_LOW = [(-0.375,0.806),(-0.350,0.780),(-0.290,0.760),(-0.190,0.750),(-0.070,0.746),(0.030,0.745),(0.110,0.744),(0.165,0.744)]
+TANK_F = TANK_HALF[0][0]
+TANK_R = TANK_HALF[-1][0]
+# The height of the middle of both ends, and the places of its sections: 7 cm apart or less.
+TANK_ENDS = [(TANK_TOP[i][1]+TANK_LOW[i][1])/2 for i in (0,-1)]
+TANK_AT = [y for all in [places([TANK_HALF,TANK_TOP,TANK_LOW])] for i in range(len(all)) for y in ([(all[i-1]+all[i])/2,all[i]] if i > 0 and all[i]-all[max(0,i-1)] > 0.07 else [all[i]])]
+def tank_slice(y, w, b, h) = ring([(0,y,b),(w*0.55,y,b),(w*0.84,y,b+0.002),(w*0.91,y,b+0.011),(w*0.985,y,b+h*0.24),(w,y,b+h*0.44),(w*0.955,y,b+h*0.64),(w*0.79,y,b+h*0.84),(w*0.46,y,b+h*0.965),(0,y,b+h)])
+def shrink(pts, by, y, z) = [(p[0]*by, y, z+(p[2]-z)*by) for p in pts]
+def tank_at(y, t) = tank_slice(y, at(y,TANK_HALF)-t, at(y,TANK_LOW)+t, at(y,TANK_TOP)-at(y,TANK_LOW)-2*t)
+def tank(t=0) = loft([shrink(tank_at(TANK_F,t), by, TANK_F+t-out, TANK_ENDS[0]) for by,out in [(0.25,0.006),(0.65,0.004)]] + [tank_at(y+(t if y == TANK_F else -t if y == TANK_R else 0), t) for y in TANK_AT] + [shrink(tank_at(TANK_R,t), by, TANK_R-t+out, TANK_ENDS[1]) for by,out in [(0.65,0.004),(0.25,0.006)]]) | subsurf(Q)
+# Mudguards: the radius inside of them, and where they start and end. 0 is behind the axle and 90 over it. At the end of the
+# rear one are the lamp, the plate and the indicators.
+GUARD_F = (FRONT_R+0.018,28,128)
+GUARD_R = (REAR_R+0.042,34,152)
+TAIL = (0,REAR+0.265,REAR_R+0.310)
+PLATE = (0,REAR+0.315,REAR_R+0.180)
+WINK_REAR = (0.150,REAR+0.170,REAR_R+0.340)

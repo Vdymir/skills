@@ -1,0 +1,6 @@
+# What the game moves: every part whose name starts or ends like this. A group inside of another one moves with it.
+group("steering", ["steer_*"], pivot=spot(0,OFFSET,CLAMP_TOP))
+group("steering/fork", ["fork_*"], pivot=(0,FRONT,FRONT_R))
+group("steering/fork/wheel_f", ["*_f"], pivot=(0,FRONT,FRONT_R))
+group("arm", ["arm_*"], pivot=PIVOT)
+group("arm/wheel_r", ["*_r"], pivot=(0,REAR,REAR_R))
