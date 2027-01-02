@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,6 +8,9 @@ import { findLoose } from "../scripts/loose.ts";
 import type { Faces, Way } from "../scripts/looks.ts";
 import { finish, io, listPieces } from "../scripts/pack.ts";
 import { readLooks, readVehicle, shape } from "../scripts/vehicle.ts";
+
+// Whole vehicles take a second here and several on a small machine: the limit is for what never ends.
+setDefaultTimeout(30_000);
 
 /** A box that looks outside, without the sides that are named: `+x` is the one at the end of x. */
 function createBox(low: Way, high: Way, without: readonly string[] = [], isGlass = false): Faces {

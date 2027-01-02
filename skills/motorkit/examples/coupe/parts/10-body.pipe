@@ -3,20 +3,21 @@ _solid = hull() + cabin()
 _inside = hull(0.014) + cabin(0.014)
 _glass_cut = windows(0)
 
-# Gaps between panels: 5 mm wide, down to the inner skin.
-_bumpers = pair(box(0.6, 0.005, 2, at=(BUMPER_F[1]+0.3,BUMPER_F[0],1)) + box(0.6, 0.005, BUMPER_R[1], at=(BUMPER_R[2]+0.3,BUMPER_R[0],BUMPER_R[1]/2)) + box(0.6, TAIL-BUMPER_R[0], 0.005, at=(BUMPER_R[2]+0.3,(TAIL+BUMPER_R[0])/2,BUMPER_R[1])))
-_gaps = pair(from_side(line(DOOR, 0.005), 0.4, 1.1)) + from_above(line(HOOD, 0.005), 0.45, 1.1) + from_above(line(TRUNK, 0.005), 0.797, 1.1) + from_side(line(circle2d(0.062, at=FLAP, segs=ROUND), 0.004), 0.5, 1.1) + _bumpers
+# Gaps between panels: 5 mm wide, down to the inner skin. What closes them from inside is the same, `g` wider on each side.
+def _groove(pts, g) = line(pts | offset2d(g), 0.005+2*g)
+def _bumpers(g) = box(0.6+2*g, 0.005+2*g, 2, at=(BUMPER_F[1]+0.3,BUMPER_F[0],1)) + box(0.6+2*g, 0.005+2*g, BUMPER_R[1], at=(BUMPER_R[2]+0.3,BUMPER_R[0],BUMPER_R[1]/2)) + box(0.6+2*g, TAIL-BUMPER_R[0], 0.005+2*g, at=(BUMPER_R[2]+0.3,(TAIL+BUMPER_R[0])/2,BUMPER_R[1]))
+def _gaps(g=0) = pair(from_side(_groove(DOOR,g), 0.4, 1.1) + _bumpers(g)) + from_above(_groove(HOOD,g), 0.45, 1.1) + from_above(_groove(TRUNK,g), 0.797, 1.1) + from_side(_groove(circle2d(0.062, at=FLAP, segs=ROUND),g), 0.5, 1.1)
 
 _openings = pair(ahead(HEAD_LAMP, 0.36) - hull(0.085)) + ahead(MOUTH, 0.15) + pair(ahead(DUCT, 0.22)) + (behind(TAIL_LAMP, 0.52) - hull(0.05)) + (behind(DIFFUSER, 0.17) - hull(0.03))
 _handle = from_side(slot2d(0.20, 0.046, at=HANDLE), 0.5, 1.1) - hull(0.022)
 _plate = box(0.40, 0.3, 0.135, at=(0,TAIL+0.15,PLATE_R))
 
-body = paint(_solid - wells() - room() - _glass_cut - (_gaps - _inside) - _openings - pair(_handle) - _plate)
+body = paint(_solid - wells() - room() - _glass_cut - (_gaps() - _inside) - _openings - pair(_handle) - _plate)
 # The glass goes 1 cm under its frame, so that no light gets in between.
 glass = window((cabin(0.004) - cabin(0.009)) * windows(0.010))
 # The seals are as deep as the frame, so that no paint shows behind the glass.
 seals = plastic((cabin(-0.001) - cabin(0.033)) * (windows(0.004) - windows(-0.012)) + (cabin(-0.001) - cabin(0.012)) * pair(from_side(POST, 0.4, 1.1)) * windows(0))
-gap_floor = plastic(((hull(0.0135) + cabin(0.0135)) - _inside) * (_gaps | offset(0.004)) - _glass_cut - wells(0.002))
+gap_floor = plastic(((hull(0.0135) + cabin(0.0135)) - _inside) * _gaps(0.004) - _glass_cut - wells(0.002))
 
 # A mirror is a few rings that grow toward its glass, and an arm to the door.
 def oval(y, w, h) = [(w*(1 if cos(a) > 0 else -1)*abs(cos(a))**0.7, y, h*(1 if sin(a) > 0 else -1)*abs(sin(a))**0.7) for a in linspace(0, 1.875*pi, 16)]

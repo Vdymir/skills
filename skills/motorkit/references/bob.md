@@ -65,7 +65,7 @@ bulb = white_lamp(pair((hull(0.030) - hull(0.036)) * from_front(LAMP | offset2d(
 - **Fill it with the same outline**: a lens, a seal or a housing fits without a measure.
 - **Glass goes 1 cm under its frame.** When it ends where the frame ends, light comes in between in the far levels.
 - **A gap between panels** is `line(DOOR, 0.005)` cut down to an inner skin, `… - (_gaps - hull(0.014))`, with something black below. End it at a window, at an arch or at another gap, and never in the air.
-- **Never use `offset()` or `solidify` on the skin.** They are slow and leave it open.
+- **Never use `offset()` or `solidify` on the skin.** They are slow and leave it open. For a wider cutter, such as the floor of a gap, grow its outline with `offset2d`: the same shape comes out more than ten times faster.
 - **Two skins that are almost parallel ripple where they cross.** Let the cabin go on below the hood with its own slope, so that they cross at a clear angle.
 
 ## Shells
